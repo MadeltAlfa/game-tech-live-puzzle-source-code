@@ -1,0 +1,5 @@
+{
+  "name": "Live Puzzle",
+  "description": "A gesture-controlled puzzle game. Frame a scene with your hands to capture it, then pinch and drag to solve the puzzle.",
+  "requestFramePermissions": ["camera"]
+}
