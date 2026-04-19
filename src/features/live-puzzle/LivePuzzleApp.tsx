@@ -5,12 +5,13 @@ import LivePuzzleGame from './LivePuzzleGame';
 
 export default function LivePuzzleApp() {
   const [error, setError] = useState<Error | null>(null);
-  const [hasStarted, setHasStarted] = useState(false);
+  const [hasStarted, setHasStarted] = useState(() => localStorage.getItem('live-puzzle-has-started') === 'true');
   const [savedName, setSavedName] = useState(() => localStorage.getItem('live-puzzle-player-name') || '');
 
   const handleStart = (name: string) => {
     const cleanName = name.trim().toUpperCase();
     localStorage.setItem('live-puzzle-player-name', cleanName);
+    localStorage.setItem('live-puzzle-has-started', 'true');
     setSavedName(cleanName);
     setHasStarted(true);
   };

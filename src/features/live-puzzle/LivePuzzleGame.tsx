@@ -960,154 +960,163 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
 
       {/* ── CAMERA: Timer ───────────────────────────────────────────────────── */}
       {gameState === 'PLAYING' && gameMode === 'CAMERA' && (
-        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-zinc-900/80 text-white px-4 py-2 rounded-full border border-white/10 shadow-xl backdrop-blur">
-          <Timer className="w-4 h-4 text-[#2FA4D7]" />
-          <span className="font-mono text-lg font-bold tracking-wider">{formatTime(timeElapsed)}</span>
-          <div className="ml-2 pl-2 border-l border-white/20 text-[10px] font-bold text-[#2FA4D7]">LVL {currentLevel}</div>
+        <div className="absolute top-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-5 py-2.5 text-[#7b553f] shadow-[0_12px_0_rgba(255,216,168,0.55)] backdrop-blur">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dff5ff]">
+            <Timer className="h-4 w-4 text-[#2FA4D7]" />
+          </div>
+          <span className="font-mono text-lg font-black tracking-wider">{formatTime(timeElapsed)}</span>
+          <div className="rounded-full bg-[#fff0c7] px-3 py-1 text-[10px] font-black text-[#f07b3f]">LEVEL {currentLevel}</div>
         </div>
       )}
 
       {/* ── CAMERA: Level selector (scanning) ─────────────────────────────── */}
       {gameState === 'SCANNING' && gameMode === 'CAMERA' && (
-        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-4 bg-zinc-900/90 text-white px-6 py-3 rounded-full border border-[#2FA4D7]/30 shadow-2xl backdrop-blur-md pointer-events-auto">
-          <button onClick={() => changeLevel(-1)} disabled={currentLevel <= 1} className="p-1 hover:bg-white/10 rounded-full disabled:opacity-30 transition-colors cursor-pointer"><ChevronLeft className="w-6 h-6" /></button>
+        <div className="absolute top-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-[999px] border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-6 py-3 text-[#7b553f] shadow-[0_14px_0_rgba(255,216,168,0.55)] backdrop-blur-md pointer-events-auto">
+          <button onClick={() => changeLevel(-1)} disabled={currentLevel <= 1} className="rounded-full bg-white/80 p-1.5 transition-colors hover:bg-white disabled:opacity-30 cursor-pointer"><ChevronLeft className="h-6 w-6" /></button>
           <div className="flex flex-col items-center min-w-[100px]">
-            <span className="text-[10px] font-bold text-[#2FA4D7] uppercase tracking-widest">Difficulty</span>
-            <span className="text-xl font-bold font-mono">LEVEL {currentLevel}</span>
-            <span className="text-[10px] text-zinc-400">{gridCols}x{gridRows} GRID</span>
+            <span className="text-[10px] font-black uppercase tracking-widest text-[#f07b3f]">Tingkat Tantangan</span>
+            <span className="text-xl font-black font-mono">LEVEL {currentLevel}</span>
+            <span className="text-[10px] font-bold text-[#a57a60]">{gridCols}x{gridRows} kotak</span>
           </div>
-          <button onClick={() => changeLevel(1)} disabled={currentLevel >= 5} className="p-1 hover:bg-white/10 rounded-full disabled:opacity-30 transition-colors cursor-pointer"><ChevronRight className="w-6 h-6" /></button>
+          <button onClick={() => changeLevel(1)} disabled={currentLevel >= 5} className="rounded-full bg-white/80 p-1.5 transition-colors hover:bg-white disabled:opacity-30 cursor-pointer"><ChevronRight className="h-6 w-6" /></button>
         </div>
       )}
 
       {/* ── CAMERA: leaderboard button (scanning) ─────────────────────────── */}
       {gameState === 'SCANNING' && gameMode === 'CAMERA' && (
-        <button onClick={() => { setLbMode('camera'); setGameState('LEADERBOARD'); }} className="absolute top-6 left-6 z-30 flex items-center gap-2 bg-zinc-900/80 text-white px-4 py-2 rounded-full border border-white/10 hover:bg-zinc-800 transition-colors cursor-pointer pointer-events-auto">
-          <ListOrdered className="w-4 h-4 text-[#2FA4D7]" />
-          <span className="text-xs font-bold uppercase">Leaderboard</span>
+        <button onClick={() => { setLbMode('camera'); setGameState('LEADERBOARD'); }} className="absolute left-6 top-6 z-30 flex items-center gap-2 rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-4 py-2 text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.55)] transition-colors hover:bg-white cursor-pointer pointer-events-auto">
+          <ListOrdered className="h-4 w-4 text-[#ff9f68]" />
+          <span className="text-xs font-black uppercase">Papan Bintang</span>
         </button>
       )}
 
       {/* ── SPELLING: timer ──────────────────────────────────────────────────── */}
       {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-violet-950/70 text-white px-4 py-2 rounded-full border border-purple-500/30 shadow-xl backdrop-blur pointer-events-none">
-          <Timer className="w-4 h-4 text-purple-400" />
-          <span className="font-mono text-lg font-bold tracking-wider">{formatTime(timeElapsed)}</span>
+        <div className="absolute top-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full border-4 border-[#d7befd] bg-[#fff8ff]/95 px-5 py-2.5 text-[#6c5e7b] shadow-[0_12px_0_rgba(215,190,253,0.55)] backdrop-blur pointer-events-none">
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f2e6ff]">
+            <Timer className="h-4 w-4 text-[#9a65e5]" />
+          </div>
+          <span className="font-mono text-lg font-black tracking-wider">{formatTime(timeElapsed)}</span>
         </div>
       )}
 
       {/* ── Instructions overlay (top-right) ────────────────────────────────── */}
       <div className="absolute top-4 right-4 z-20 pointer-events-none">
-        <div className="text-[10px] text-white/70 bg-black/60 p-3 rounded-lg backdrop-blur border border-white/10 text-right shadow-xl max-w-[180px]">
+        <div className="max-w-[220px] rounded-[1.25rem] border-4 border-[#ffd8a8] bg-[#fff9ef]/92 p-4 text-left text-[11px] text-[#7b553f] shadow-[0_14px_0_rgba(255,216,168,0.5)] backdrop-blur">
           {gameState === 'SCANNING' && gameMode === 'CAMERA' && (<>
-            <p className="font-bold text-[#2FA4D7] mb-1">PHASE 1: CAPTURE</p>
-            <p>1. Pilih Level (1-5)</p>
-            <p>2. Bentuk bingkai dengan 2 tangan</p>
-            <p>3. Cubit kedua tangan untuk SNAP</p>
+            <p className="mb-1 font-black text-[#f07b3f]">Ambil Gambar</p>
+            <p>1. Pilih level dulu</p>
+            <p>2. Buat bingkai dengan 2 tangan</p>
+            <p>3. Cubit kedua tangan untuk foto</p>
           </>)}
           {gameState === 'PLAYING' && gameMode === 'CAMERA' && (<>
-            <p className="font-bold text-[#2FA4D7] mb-1">PHASE 2: SOLVE</p>
-            <p>1. Cubit untuk angkat tile</p>
-            <p>2. Seret untuk tukar posisi</p>
-            <p className="text-[#2FA4D7] mt-2">Angkat 2 tangan untuk Reset</p>
+            <p className="mb-1 font-black text-[#2FA4D7]">Susun Puzzle</p>
+            <p>1. Cubit untuk ambil potongan</p>
+            <p>2. Geser ke tempat yang tepat</p>
+            <p className="mt-2 font-bold text-[#f07b3f]">Angkat 2 tangan untuk ulang</p>
           </>)}
           {gameState === 'PLAYING' && gameMode === 'SPELLING' && (<>
-            <p className="font-bold text-purple-400 mb-1">SPELL IT!</p>
+            <p className="mb-1 font-black text-[#9a65e5]">Susun Huruf</p>
             <p>1. Cubit huruf di bawah</p>
-            <p>2. Seret ke slot katanya</p>
-            <p className="text-purple-400 mt-2">Angkat 2 tangan = acak ulang</p>
+            <p>2. Geser ke tempat katanya</p>
+            <p className="mt-2 font-bold text-[#f07b3f]">Angkat 2 tangan untuk acak ulang</p>
           </>)}
-          {gameState === 'SOLVED' && gameMode === 'CAMERA' && <p className="font-bold text-[#2FA4D7]">PUZZLE SOLVED! 🎉</p>}
-          {gameState === 'SOLVED' && gameMode === 'SPELLING' && <p className="font-bold text-green-400">KATA BENAR! 🎉</p>}
-          {gameState === 'LEADERBOARD' && <p className="font-bold text-[#2FA4D7]">TOP PLAYERS</p>}
+          {gameState === 'SOLVED' && gameMode === 'CAMERA' && <p className="font-black text-[#2FA4D7]">Puzzle selesai!</p>}
+          {gameState === 'SOLVED' && gameMode === 'SPELLING' && <p className="font-black text-[#79c978]">Kata berhasil!</p>}
+          {gameState === 'LEADERBOARD' && <p className="font-black text-[#ff9f68]">Papan bintang</p>}
         </div>
       </div>
 
       {/* ── CAMERA: SOLVED overlay ───────────────────────────────────────────── */}
       {gameState === 'SOLVED' && gameMode === 'CAMERA' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black/80 backdrop-blur-md animate-in fade-in duration-500">
-          <Trophy className="w-20 h-20 text-[#2FA4D7] drop-shadow-lg mb-4" />
-          <h2 className="text-3xl font-bold text-white mb-2">LEVEL {currentLevel} COMPLETE!</h2>
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[linear-gradient(180deg,rgba(255,248,213,0.92),rgba(255,236,210,0.95))] backdrop-blur-md animate-in fade-in duration-500 text-[#7b553f]">
+          <Trophy className="w-20 h-20 text-[#ff9f68] drop-shadow-lg mb-4" />
+          <h2 className="text-3xl font-black text-[#ff8b52] mb-2">Hebat! Level {currentLevel} selesai</h2>
           <div className="flex items-center gap-2 mb-8">
             <Timer className="w-5 h-5 text-[#2FA4D7]" />
-            <span className="text-2xl font-mono font-bold text-white">{formatTime(timeElapsed)}</span>
+            <span className="text-2xl font-mono font-black text-[#2c7ea5]">{formatTime(timeElapsed)}</span>
           </div>
           <div className="flex flex-col items-center gap-4 w-full max-w-xs">
-            <p className="text-zinc-400 text-sm">Masukkan nama untuk leaderboard</p>
+            <p className="text-sm font-bold text-[#8a5b42]">Tulis nama kamu untuk papan bintang</p>
             <div className="flex items-center gap-2 w-full">
               <div className="relative flex-1">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a57a60]" />
                 <input type="text" placeholder="NAMA KAMU" maxLength={10} value={playerName}
                   onChange={e => setPlayerName(e.target.value)}
-                  className="w-full bg-transparent border-b-2 border-[#2FA4D7] text-center text-xl text-white outline-none py-2 pl-8 font-mono uppercase focus:border-white transition-colors placeholder:text-zinc-700 pointer-events-auto"
+                  className="w-full rounded-[1rem] border-4 border-[#ffd8a8] bg-white/90 py-3 pl-8 text-center text-xl font-mono font-black uppercase text-[#7b553f] outline-none transition-colors placeholder:text-[#c8a690] focus:border-[#8ed7ff] pointer-events-auto"
                   onKeyDown={e => e.key === 'Enter' && submitScore()} autoFocus />
               </div>
-              <button onClick={submitScore} disabled={!playerName.trim() || isSubmitting} className="bg-[#2FA4D7] hover:bg-[#2689b5] disabled:opacity-50 text-black p-2 rounded-full transition-transform hover:scale-105 pointer-events-auto cursor-pointer">
+              <button onClick={submitScore} disabled={!playerName.trim() || isSubmitting} className="rounded-full bg-[#79c978] p-3 text-white shadow-[0_8px_0_rgba(78,169,88,0.35)] transition-transform hover:scale-105 hover:bg-[#69bc68] disabled:opacity-50 pointer-events-auto cursor-pointer">
                 {isSubmitting ? <Loader2 size={24} className="animate-spin" /> : <ArrowRight size={24} />}
               </button>
             </div>
           </div>
           <div className="mt-8">
-            <button onClick={resetGame} className="text-white/50 hover:text-white text-xs underline cursor-pointer pointer-events-auto">Skip & Kembali ke Menu</button>
+            <button onClick={resetGame} className="text-xs font-bold text-[#a57a60] underline cursor-pointer pointer-events-auto">Nanti saja, kembali ke menu</button>
           </div>
         </div>
       )}
 
       {/* ── SPELLING: SOLVED overlay ─────────────────────────────────────────── */}
       {gameState === 'SOLVED' && gameMode === 'SPELLING' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black/85 backdrop-blur-md animate-in fade-in duration-500">
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-[linear-gradient(180deg,rgba(245,238,255,0.94),rgba(255,244,255,0.96))] backdrop-blur-md animate-in fade-in duration-500 text-[#6c5e7b]">
           <div className="text-7xl mb-3">{currentWordForDisplay?.emoji}</div>
-          <div className="text-green-400 font-bold text-lg mb-1 tracking-wider uppercase">✅ Benar!</div>
-          <div className="text-4xl font-bold font-mono text-white tracking-widest mb-2 px-4 py-2 bg-green-500/10 border border-green-500/30 rounded-xl">
+          <div className="text-[#79c978] font-black text-lg mb-1 tracking-wide uppercase">Benar sekali!</div>
+          <div className="text-4xl font-black font-mono text-[#8754cf] tracking-widest mb-2 px-4 py-2 bg-white/75 border-4 border-[#d7befd] rounded-[1.25rem]">
             {currentWordForDisplay?.word}
           </div>
-          <div className="flex items-center gap-2 text-purple-400 mb-3">
+          <div className="flex items-center gap-2 text-[#9a65e5] mb-3">
             <Timer className="w-4 h-4" />
-            <span className="font-mono text-xl font-bold">{formatTime(timeElapsed)}</span>
+            <span className="font-mono text-xl font-black">{formatTime(timeElapsed)}</span>
           </div>
-          <p className="text-zinc-400 text-sm max-w-[280px] text-center mb-6 italic">"{currentWordForDisplay?.hint}"</p>
+          <p className="text-sm max-w-[280px] text-center mb-6 font-bold italic text-[#8a79a0]">"{currentWordForDisplay?.hint}"</p>
           <div className="flex flex-col gap-3 w-full max-w-xs px-4">
             <div className="flex items-center gap-2 w-full">
               <div className="relative flex-1">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a57a60]" />
                 <input type="text" placeholder="NAMA KAMU" maxLength={10} value={playerName}
                   onChange={e => setPlayerName(e.target.value)}
-                  className="w-full bg-zinc-800 border border-zinc-700 rounded-lg text-white text-center py-3 pl-9 font-mono uppercase focus:border-purple-400 outline-none transition-colors placeholder:text-zinc-600 pointer-events-auto text-sm"
+                  className="w-full rounded-[1rem] border-4 border-[#d7befd] bg-white/90 py-3 pl-9 text-center font-mono text-sm font-black uppercase text-[#6c5e7b] outline-none transition-colors placeholder:text-[#c1b3d8] focus:border-[#9a65e5] pointer-events-auto"
                   onKeyDown={e => e.key === 'Enter' && submitScore()} autoFocus />
               </div>
-              <button onClick={submitScore} disabled={!playerName.trim() || isSubmitting} className="bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white p-3 rounded-lg transition-colors pointer-events-auto cursor-pointer">
+              <button onClick={submitScore} disabled={!playerName.trim() || isSubmitting} className="rounded-[1rem] bg-[#79c978] p-3 text-white shadow-[0_8px_0_rgba(78,169,88,0.35)] transition-colors hover:bg-[#69bc68] disabled:opacity-50 pointer-events-auto cursor-pointer">
                 {isSubmitting ? <Loader2 size={20} className="animate-spin" /> : <ArrowRight size={20} />}
               </button>
             </div>
-            <button onClick={nextSpellingWord} className="bg-[#2FA4D7] hover:bg-[#2689b5] text-black font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-lg">
+            <button onClick={nextSpellingWord} className="bg-[#ff9f68] hover:bg-[#ff8e50] text-white font-black py-3 rounded-[1.25rem] flex items-center justify-center gap-2 transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-[0_10px_0_rgba(240,123,63,0.35)]">
               <RotateCcw size={16} /> Kata Berikutnya
             </button>
-            <button onClick={resetGame} className="text-zinc-500 hover:text-white text-xs underline pointer-events-auto cursor-pointer">Kembali ke Menu</button>
+            <button onClick={resetGame} className="text-xs font-bold text-[#8a79a0] underline pointer-events-auto cursor-pointer">Kembali ke Menu</button>
           </div>
         </div>
       )}
 
       {/* ── LEADERBOARD ──────────────────────────────────────────────────────── */}
       {gameState === 'LEADERBOARD' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-[linear-gradient(180deg,rgba(255,248,213,0.92),rgba(245,237,255,0.95))] backdrop-blur-xl animate-in fade-in duration-300 text-[#7b553f]">
           <div className="w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <ListOrdered className="w-8 h-8 text-[#2FA4D7]" />
-                <h2 className="text-2xl font-bold text-white tracking-widest">Leaderboard</h2>
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/80 shadow-[0_8px_20px_rgba(255,159,104,0.2)]">
+                  <ListOrdered className="w-6 h-6 text-[#ff9f68]" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-black text-[#ff8b52]">Papan Bintang</h2>
+                  <p className="text-xs font-bold text-[#a57a60]">Lihat catatan waktu terbaikmu</p>
+                </div>
               </div>
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10">
-                {isConnected ? (<><Wifi className="w-3 h-3 text-green-400" /><span className="text-[10px] text-green-400 font-mono">LIVE</span></>) : (<><WifiOff className="w-3 h-3 text-red-400" /><span className="text-[10px] text-red-400 font-mono">OFFLINE</span></>)}
+              <div className="flex items-center gap-2 rounded-full border-4 border-white/70 bg-white/80 px-3 py-1 text-[#8a5b42] shadow-[0_8px_20px_rgba(134,90,49,0.1)]">
+                {isConnected ? (<><Wifi className="w-3 h-3 text-[#79c978]" /><span className="text-[10px] font-black uppercase tracking-wide text-[#5fa45e]">Tersambung</span></>) : (<><WifiOff className="w-3 h-3 text-[#e07b7b]" /><span className="text-[10px] font-black uppercase tracking-wide text-[#c56565]">Offline</span></>)}
               </div>
             </div>
 
             {/* Mode tabs */}
             <div className="flex gap-2 mb-4">
-              <button onClick={() => setLbMode('camera')} className={`flex-1 py-2 rounded-lg text-[11px] font-bold transition-all ${lbMode === 'camera' ? 'bg-[#2FA4D7] text-black shadow-lg shadow-[#2FA4D7]/20' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}>
-                📷 Kamera
+              <button onClick={() => setLbMode('camera')} className={`flex-1 rounded-[1rem] border-4 py-2 text-[11px] font-black transition-all cursor-pointer ${lbMode === 'camera' ? 'border-[#8ed7ff] bg-[#dff5ff] text-[#2c7ea5] shadow-[0_10px_0_rgba(142,215,255,0.45)]' : 'border-white/70 bg-white/75 text-[#8a7c90] hover:bg-white'}`}>
+                Kamera
               </button>
-              <button onClick={() => setLbMode('spelling')} className={`flex-1 py-2 rounded-lg text-[11px] font-bold transition-all ${lbMode === 'spelling' ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}>
-                🔤 Ejaan
+              <button onClick={() => setLbMode('spelling')} className={`flex-1 rounded-[1rem] border-4 py-2 text-[11px] font-black transition-all cursor-pointer ${lbMode === 'spelling' ? 'border-[#d7befd] bg-[#f2e6ff] text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.45)]' : 'border-white/70 bg-white/75 text-[#8a7c90] hover:bg-white'}`}>
+                Ejaan
               </button>
             </div>
 
@@ -1115,34 +1124,34 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
             {lbMode === 'camera' ? (
               <div className="flex justify-center gap-2 mb-4">
                 {[1, 2, 3, 4, 5].map(lvl => (
-                  <button key={lvl} onClick={() => setCurrentLevel(lvl)} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer pointer-events-auto ${currentLevel === lvl ? 'bg-[#2FA4D7] text-black' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}>LVL {lvl}</button>
+                  <button key={lvl} onClick={() => setCurrentLevel(lvl)} className={`rounded-full border-4 px-3 py-1 text-[10px] font-black transition-all cursor-pointer pointer-events-auto ${currentLevel === lvl ? 'border-[#8ed7ff] bg-[#dff5ff] text-[#2c7ea5]' : 'border-white/70 bg-white/80 text-[#8a7c90] hover:bg-white'}`}>LVL {lvl}</button>
                 ))}
               </div>
             ) : (
               <div className="flex justify-center gap-1.5 mb-4 flex-wrap">
                 {Object.entries(WORD_DATABASE).map(([key, cat]) => (
-                  <button key={key} onClick={() => setLbCategory(key)} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer pointer-events-auto ${lbCategory === key ? 'bg-purple-600 text-white' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}>{cat.emoji} {cat.label}</button>
+                  <button key={key} onClick={() => setLbCategory(key)} className={`rounded-full border-4 px-3 py-1 text-[10px] font-black transition-all cursor-pointer pointer-events-auto ${lbCategory === key ? 'border-[#d7befd] bg-[#f2e6ff] text-[#8754cf]' : 'border-white/70 bg-white/80 text-[#8a7c90] hover:bg-white'}`}>{cat.emoji} {cat.label}</button>
                 ))}
               </div>
             )}
 
-            <div className="bg-white/5 rounded-xl border border-white/10 overflow-hidden mb-4 max-h-[38vh] overflow-y-auto custom-scrollbar">
+            <div className="mb-4 max-h-[38vh] overflow-y-auto overflow-hidden rounded-[1.5rem] border-4 border-[#ffe0b8] bg-white/85 shadow-[0_14px_0_rgba(255,216,168,0.45)] custom-scrollbar">
               {filteredLeaderboard.length === 0 ? (
-                <div className="p-8 text-center text-zinc-500">
-                  {isConnected ? <p>Belum ada catatan.<br />Jadilah yang pertama!</p> : <div className="flex flex-col items-center gap-2"><Loader2 className="w-6 h-6 animate-spin text-[#2FA4D7]" /><span>Menghubungkan...</span></div>}
+                <div className="p-8 text-center text-[#a57a60]">
+                  {isConnected ? <p className="font-bold">Belum ada catatan waktu.<br />Ayo jadi bintang pertama!</p> : <div className="flex flex-col items-center gap-2"><Loader2 className="w-6 h-6 animate-spin text-[#2FA4D7]" /><span className="font-bold">Menghubungkan ke papan bintang...</span></div>}
                 </div>
               ) : (
-                <div className="divide-y divide-white/5">
-                  <div className="flex items-center justify-between p-4 bg-white/5 text-xs text-zinc-400 font-bold uppercase tracking-wider sticky top-0 backdrop-blur-md">
+                <div className="divide-y divide-[#ffe8c9]">
+                  <div className="sticky top-0 flex items-center justify-between bg-[#fff5e5]/95 p-4 text-xs font-black uppercase tracking-wider text-[#b48461] backdrop-blur-md">
                     <span>Rank</span><span>Pemain</span><span>Waktu</span>
                   </div>
                   {filteredLeaderboard.map((entry, i) => (
-                    <div key={entry.id || i} className={`flex items-center justify-between p-4 text-sm ${entry.name === playerName ? 'bg-[#2FA4D7]/10' : 'hover:bg-white/5'}`}>
+                    <div key={entry.id || i} className={`flex items-center justify-between p-4 text-sm transition-colors ${entry.name === playerName ? 'bg-[#dff5ff]/75' : 'hover:bg-[#fff9ef]'}`}>
                       <div className="flex items-center gap-4">
-                        <span className={`font-mono font-bold w-6 ${i === 0 ? 'text-[#2FA4D7] text-lg' : 'text-zinc-500'}`}>#{i + 1}</span>
-                        <span className={`font-bold ${entry.name === playerName ? 'text-[#2FA4D7]' : 'text-white'}`}>{entry.name}</span>
+                        <span className={`w-6 font-mono font-black ${i === 0 ? 'text-lg text-[#ff9f68]' : 'text-[#b48461]'}`}>#{i + 1}</span>
+                        <span className={`font-black ${entry.name === playerName ? 'text-[#2c7ea5]' : 'text-[#7b553f]'}`}>{entry.name}</span>
                       </div>
-                      <span className="font-mono text-[#2FA4D7]">{formatTime(entry.time)}</span>
+                      <span className="font-mono font-black text-[#2FA4D7]">{formatTime(entry.time)}</span>
                     </div>
                   ))}
                 </div>
@@ -1150,14 +1159,14 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
             </div>
 
             {personalBest !== null && lbMode === 'camera' && (
-              <div className="bg-[#2FA4D7]/10 rounded-xl p-4 mb-4 border border-[#2FA4D7]/20 flex items-center justify-between">
-                <div className="flex items-center gap-3"><Star className="w-5 h-5 text-[#2FA4D7]" fill="currentColor" /><span className="text-sm font-bold text-white">Lvl {currentLevel} Best</span></div>
+              <div className="mb-4 flex items-center justify-between rounded-[1.25rem] border-4 border-[#8ed7ff] bg-[#eef9ff] p-4 shadow-[0_10px_0_rgba(142,215,255,0.35)]">
+                <div className="flex items-center gap-3"><Star className="w-5 h-5 text-[#ff9f68]" fill="currentColor" /><span className="text-sm font-black text-[#2c7ea5]">Rekor Level {currentLevel}</span></div>
                 <span className="font-mono font-bold text-xl text-[#2FA4D7]">{formatTime(personalBest)}</span>
               </div>
             )}
 
             <div className="flex justify-center">
-              <button onClick={resetGame} className="bg-[#2FA4D7] hover:bg-[#2689b5] text-black font-bold py-3 px-8 rounded-full flex items-center gap-2 transition-transform hover:scale-105 pointer-events-auto shadow-lg shadow-[#2FA4D7]/20 cursor-pointer">
+              <button onClick={resetGame} className="flex items-center gap-2 rounded-full bg-[#ff9f68] px-8 py-3 font-black text-white shadow-[0_10px_0_rgba(240,123,63,0.35)] transition-transform hover:scale-105 hover:bg-[#ff8e50] pointer-events-auto cursor-pointer">
                 <RotateCcw size={20} /> Kembali ke Menu
               </button>
             </div>
@@ -1184,27 +1193,27 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
 
       {/* ── SPELLING: Reset word button ──────────────────────────────────────── */}
       {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
-        <button onClick={resetSpellingWord} className="absolute bottom-6 left-6 z-20 bg-violet-900/80 hover:bg-violet-800 text-white px-4 py-2 rounded-full border border-purple-500/30 text-xs font-bold transition-colors pointer-events-auto cursor-pointer">
+        <button onClick={resetSpellingWord} className="absolute bottom-6 left-6 z-20 rounded-full border-4 border-[#d7befd] bg-[#fff8ff]/95 px-4 py-2 text-xs font-black text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.45)] transition-colors hover:bg-white pointer-events-auto cursor-pointer">
           🔀 Acak Ulang
         </button>
       )}
 
       {/* ── SPELLING: Wrong answer notification ──────────────────────────────── */}
       {wrongAnswer && gameMode === 'SPELLING' && (
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
-          <div className="bg-red-950/95 border border-red-500/60 px-8 py-4 rounded-2xl text-center shadow-2xl shadow-red-900/40 backdrop-blur">
+        <div className="absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
+          <div className="rounded-[1.75rem] border-4 border-[#ffb4b4] bg-[#fff5f5]/95 px-8 py-5 text-center shadow-[0_14px_0_rgba(255,180,180,0.45)] backdrop-blur">
             <div className="text-3xl mb-1">❌</div>
-            <p className="text-red-300 font-bold text-lg tracking-wider">Belum Tepat!</p>
-            <p className="text-red-400/70 text-xs mt-1">Huruf yang benar ditandai hijau</p>
+            <p className="text-lg font-black tracking-wide text-[#d65f5f]">Masih belum pas</p>
+            <p className="mt-1 text-xs font-bold text-[#b97a7a]">Huruf yang benar akan terlihat hijau ya.</p>
           </div>
         </div>
       )}
 
       {/* ── Hand hint ────────────────────────────────────────────────────────── */}
       {gameState === 'PLAYING' && (
-        <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2 text-white/40 text-xs pointer-events-none">
-          <Hand className="w-4 h-4" />
-          <span>{gameMode === 'SPELLING' ? 'Cubit Jempol+Telunjuk' : 'Index+Thumb Pinch'}</span>
+        <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2 rounded-full bg-white/75 px-3 py-2 text-xs font-bold text-[#8a5b42] shadow-[0_8px_20px_rgba(134,90,49,0.12)] pointer-events-none">
+          <Hand className="h-4 w-4 text-[#ff9f68]" />
+          <span>{gameMode === 'SPELLING' ? 'Cubit jempol dan telunjuk' : 'Cubit ibu jari dan telunjuk'}</span>
         </div>
       )}
 

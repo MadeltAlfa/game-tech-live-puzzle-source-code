@@ -9,9 +9,13 @@ const PORT = 3000;
 app.use(express.json());
 
 // --- LEADERBOARD DATA ---
-const DATA_FILE = path.join(process.cwd(), 'leaderboard.json');
+const DATA_DIR = path.join(process.cwd(), '.local-data');
+const DATA_FILE = path.join(DATA_DIR, 'leaderboard.json');
 
-// Ensure data file exists
+// Ensure data directory and file exist
+if (!fs.existsSync(DATA_DIR)) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+}
 if (!fs.existsSync(DATA_FILE)) {
   fs.writeFileSync(DATA_FILE, JSON.stringify([]));
 }
