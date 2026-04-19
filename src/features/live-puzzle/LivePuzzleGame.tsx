@@ -161,20 +161,20 @@ function drawRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: n
 function drawLetterTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, letter: string,
   { isHovered = false, isDragging = false }: { isHovered?: boolean; isDragging?: boolean } = {}) {
   ctx.save();
-  if (isDragging) { ctx.shadowColor = 'rgba(0,180,255,0.5)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8; }
+  if (isDragging) { ctx.shadowColor = 'rgba(255,159,104,0.45)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8; }
   const g = ctx.createLinearGradient(x, y, x, y + size);
-  if (isDragging) { g.addColorStop(0, '#2FA4D7'); g.addColorStop(1, '#1a7ba8'); }
-  else if (isHovered) { g.addColorStop(0, '#3bbce8'); g.addColorStop(1, '#2FA4D7'); }
-  else { g.addColorStop(0, '#1a3a5c'); g.addColorStop(1, '#0d2238'); }
+  if (isDragging) { g.addColorStop(0, '#ffd1a6'); g.addColorStop(1, '#ff9f68'); }
+  else if (isHovered) { g.addColorStop(0, '#ffe5bf'); g.addColorStop(1, '#ffd08f'); }
+  else { g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#ffe8c8'); }
   ctx.fillStyle = g;
-  drawRoundRect(ctx, x, y, size, size, 8);
+  drawRoundRect(ctx, x, y, size, size, 14);
   ctx.fill();
   ctx.setLineDash([]);
-  ctx.strokeStyle = isDragging || isHovered ? 'rgba(47,164,215,0.9)' : 'rgba(255,255,255,0.18)';
-  ctx.lineWidth = isDragging ? 2 : 1;
+  ctx.strokeStyle = isDragging ? '#ff9f68' : isHovered ? '#f3b566' : 'rgba(199,151,108,0.5)';
+  ctx.lineWidth = isDragging ? 3 : 2;
   ctx.stroke();
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = '#7b553f';
   ctx.font = `bold ${Math.floor(size * 0.46)}px "JetBrains Mono",monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(letter, x + size / 2, y + size / 2);
@@ -185,30 +185,30 @@ function drawTargetSlot(ctx: CanvasRenderingContext2D, x: number, y: number, siz
   { isHovered = false, isCorrect = false, isWrong = false }: { isHovered?: boolean; isCorrect?: boolean; isWrong?: boolean } = {}) {
   ctx.save();
   if (letter) {
-    if (isWrong) ctx.fillStyle = 'rgba(239,68,68,0.25)';
-    else if (isHovered) ctx.fillStyle = 'rgba(47,164,215,0.3)';
-    else if (isCorrect) ctx.fillStyle = 'rgba(34,197,94,0.2)';
-    else ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    if (isWrong) ctx.fillStyle = 'rgba(255,212,212,0.9)';
+    else if (isHovered) ctx.fillStyle = 'rgba(255,236,199,0.96)';
+    else if (isCorrect) ctx.fillStyle = 'rgba(220,255,220,0.94)';
+    else ctx.fillStyle = 'rgba(255,249,239,0.9)';
   } else {
-    ctx.fillStyle = isHovered ? 'rgba(47,164,215,0.15)' : 'rgba(255,255,255,0.04)';
+    ctx.fillStyle = isHovered ? 'rgba(255,239,214,0.92)' : 'rgba(255,249,239,0.4)';
   }
-  drawRoundRect(ctx, x, y, size, size, 8);
+  drawRoundRect(ctx, x, y, size, size, 14);
   ctx.fill();
   ctx.setLineDash(letter ? [] : [5, 5]);
-  if (isWrong) ctx.strokeStyle = '#ef4444';
-  else if (isCorrect) ctx.strokeStyle = '#22c55e';
-  else if (isHovered) ctx.strokeStyle = '#2FA4D7';
-  else if (letter) ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-  else ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-  ctx.lineWidth = isWrong || isHovered ? 2 : 1.5;
+  if (isWrong) ctx.strokeStyle = '#ef7b7b';
+  else if (isCorrect) ctx.strokeStyle = '#79c978';
+  else if (isHovered) ctx.strokeStyle = '#ffb46e';
+  else if (letter) ctx.strokeStyle = 'rgba(199,151,108,0.5)';
+  else ctx.strokeStyle = 'rgba(205,176,145,0.7)';
+  ctx.lineWidth = isWrong || isHovered ? 3 : 2;
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.fillStyle = 'rgba(145,108,74,0.65)';
   ctx.font = `9px "JetBrains Mono",monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   ctx.fillText((idx + 1).toString(), x + size / 2, y + size + 4);
   if (letter) {
-    ctx.fillStyle = isWrong ? '#fca5a5' : isCorrect ? '#86efac' : '#fff';
+    ctx.fillStyle = isWrong ? '#c86060' : isCorrect ? '#4f9d58' : '#7b553f';
     ctx.font = `bold ${Math.floor(size * 0.46)}px "JetBrains Mono",monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(letter, x + size / 2, y + size / 2);
@@ -385,7 +385,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
           runningMode: 'VIDEO', numHands: 2,
         });
         setModelLoaded(true);
-      } catch { setLocalError('AI Model failed to load.'); }
+      } catch { setLocalError('Asisten tangan belum berhasil dimuat. Coba buka ulang permainan ya.'); }
     })();
   }, []);
 
@@ -397,7 +397,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } });
         videoRef.current.srcObject = stream;
         videoRef.current.onloadedmetadata = () => videoRef.current?.play().then(() => setCameraReady(true));
-      } catch { setLocalError('Camera access denied.'); }
+      } catch { setLocalError('Kamera belum bisa digunakan. Pastikan izin kamera sudah diberikan ya.'); }
     })();
   }, []);
 
@@ -562,41 +562,41 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
     // ════════════════════════════════════════════════════════════════════════
     if (gameMode === 'SPELLING' && (gameState === 'PLAYING' || gameState === 'SOLVED') && currentWordRef.current) {
       drawCamera(1);
-      ctx.fillStyle = 'rgba(0,0,0,0.70)'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(102,70,48,0.24)'; ctx.fillRect(0, 0, W, H);
 
       const wd = currentWordRef.current;
       const N = wd.word.length;
       const { gap, tileSize, startX: sX, targetY, sourceY, hintBox: hBox } = getSpellingLayout(W, H, N);
 
       // ── Hint box ─────────────────────────────────────────────────────────
-      ctx.fillStyle = 'rgba(10,20,40,0.88)';
-      drawRoundRect(ctx, hBox.x, hBox.y, hBox.w, hBox.h, 14);
+      ctx.fillStyle = 'rgba(255,249,239,0.94)';
+      drawRoundRect(ctx, hBox.x, hBox.y, hBox.w, hBox.h, 24);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(47,164,215,0.25)'; ctx.lineWidth = 1; ctx.setLineDash([]); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,216,168,0.95)'; ctx.lineWidth = 4; ctx.setLineDash([]); ctx.stroke();
 
       // Category label
       const catLabel = WORD_DATABASE[currentCategoryRef.current]?.label || '';
-      ctx.fillStyle = '#2FA4D7';
+      ctx.fillStyle = '#f07b3f';
       ctx.font = `bold ${Math.floor(H * 0.018)}px "JetBrains Mono",monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       ctx.fillText(catLabel.toUpperCase(), W / 2, hBox.y + 10);
 
       // Emoji
       ctx.font = `${Math.floor(H * 0.085)}px serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7b553f';
       ctx.fillText(wd.emoji, hBox.x + hBox.w * 0.16, hBox.y + hBox.h * 0.58);
 
       // Hint text
-      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.fillStyle = '#7b553f';
       ctx.font = `${Math.floor(H * 0.026)}px "JetBrains Mono",monospace`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       wrapCanvasText(ctx, wd.hint, hBox.x + hBox.w * 0.28, hBox.y + hBox.h * 0.52, hBox.w * 0.67, Math.floor(H * 0.034));
 
       // ── Target slots ──────────────────────────────────────────────────────
-      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillStyle = '#8a5b42';
       ctx.font = `bold ${Math.floor(H * 0.02)}px "JetBrains Mono",monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText('▼  SUSUN KATA DI SINI  ▼', W / 2, targetY - 8);
+      ctx.fillText('Susun kata di sini', W / 2, targetY - 10);
 
       let hovTgt = -1, hovSrc = -1;
       const overTile = (cx: number, cy: number, i: number, ty: number) => {
@@ -626,10 +626,10 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
       }
 
       // ── Source tiles ──────────────────────────────────────────────────────
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillStyle = '#a57a60';
       ctx.font = `${Math.floor(H * 0.017)}px "JetBrains Mono",monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText('HURUF TERSEDIA', W / 2, sourceY - 8);
+      ctx.fillText('Pilih hurufnya', W / 2, sourceY - 10);
 
       for (let i = 0; i < N; i++) {
         const tx = sX + i * (tileSize + gap);
@@ -638,8 +638,10 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
           drawLetterTile(ctx, tx, sourceY, tileSize, letter, { isHovered: hovSrc === i });
         } else {
           ctx.save();
-          drawRoundRect(ctx, tx, sourceY, tileSize, tileSize, 8);
-          ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke();
+          drawRoundRect(ctx, tx, sourceY, tileSize, tileSize, 14);
+          ctx.fillStyle = 'rgba(255,249,239,0.24)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(205,176,145,0.45)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.stroke();
           ctx.restore();
         }
       }
@@ -1234,20 +1236,25 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
 
       {/* ── Loaders ──────────────────────────────────────────────────────────── */}
       {!cameraReady && !localError && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 text-white z-50">
-          <Loader2 className="w-10 h-10 animate-spin text-[#2FA4D7] mb-4" />
-          <p className="text-sm tracking-wider uppercase">Initializing Camera...</p>
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_top,#fff8d5_0%,#ffe9c2_42%,rgba(255,240,213,0.98)_100%)] px-6 text-center text-[#7b553f]">
+          <div className="mb-5 flex h-24 w-24 items-center justify-center rounded-full border-4 border-[#ffd8a8] bg-white/80 shadow-[0_14px_0_rgba(255,216,168,0.45)]">
+            <Loader2 className="h-10 w-10 animate-spin text-[#2FA4D7]" />
+          </div>
+          <p className="mb-2 text-2xl font-black text-[#ff8b52]">Kamera sedang disiapkan</p>
+          <p className="max-w-xs text-sm font-bold text-[#8a5b42]">Tunggu sebentar ya, kami sedang menyalakan kamera untuk bermain.</p>
         </div>
       )}
       {cameraReady && !modelLoaded && !localError && (
-        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-black/60 backdrop-blur px-3 py-1.5 rounded-full border border-[#2FA4D7]/30">
-          <Loader2 className="w-3 h-3 animate-spin text-[#2FA4D7]" />
-          <span className="text-[10px] uppercase tracking-wide text-[#2FA4D7]">Loading AI...</span>
+        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 rounded-full border-4 border-[#8ed7ff] bg-[#eef9ff]/95 px-4 py-2 text-[#2c7ea5] shadow-[0_10px_0_rgba(142,215,255,0.4)] backdrop-blur">
+          <Loader2 className="h-4 w-4 animate-spin text-[#2FA4D7]" />
+          <span className="text-[11px] font-black">Asisten tangan sedang siap</span>
         </div>
       )}
       {localError && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900/90 text-red-400 z-50 p-4 text-center">
-          <p className="font-bold">Error</p><p className="text-sm">{localError}</p>
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[linear-gradient(180deg,rgba(255,245,245,0.96),rgba(255,234,234,0.98))] p-4 text-center text-[#b15f5f]">
+          <div className="mb-3 rounded-full border-4 border-[#ffb4b4] bg-white/80 px-4 py-1 text-xs font-black uppercase tracking-[0.25em] text-[#d65f5f]">Oops</div>
+          <p className="mb-2 text-2xl font-black text-[#d65f5f]">Ada kendala</p>
+          <p className="max-w-sm text-sm font-bold">{localError}</p>
         </div>
       )}
     </div>
