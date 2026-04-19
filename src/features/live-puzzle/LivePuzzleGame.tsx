@@ -881,68 +881,76 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
 
       {/* ── MODE SELECT ─────────────────────────────────────────────────────── */}
       {gameState === 'MODE_SELECT' && (
-        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-zinc-950">
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_top,#fff8d5_0%,#ffe9c2_42%,rgba(255,240,213,0.82)_100%)] px-6 text-[#6f4a34]">
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-[#2FA4D7]/8 rounded-full blur-3xl animate-pulse" />
-            <div className="absolute bottom-1/4 right-1/4 w-72 h-72 bg-purple-500/8 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+            <div className="absolute left-[12%] top-[10%] h-24 w-24 rounded-full bg-white/50 blur-2xl" />
+            <div className="absolute right-[14%] top-[16%] h-16 w-28 rounded-full bg-white/65" />
+            <div className="absolute left-[8%] bottom-[14%] h-20 w-32 rounded-full bg-[#ffd7b3]/55 blur-xl" />
           </div>
-          <h1 className="text-5xl font-bold tracking-widest text-[#2FA4D7] mb-2 z-10 drop-shadow-lg">LIVE PUZZLE</h1>
-          <p className="text-zinc-500 text-sm mb-10 z-10 tracking-wider">Choose your mode</p>
-          <div className="grid grid-cols-2 gap-5 z-10 w-full max-w-xl px-6">
+          <div className="relative z-10 max-w-3xl text-center">
+            <div className="mx-auto mb-4 inline-flex rounded-full bg-white/70 px-5 py-2 text-sm font-extrabold text-[#f07b3f] shadow-[0_8px_20px_rgba(240,123,63,0.18)]">
+              Pilih permainan favoritmu
+            </div>
+            <h1 className="mb-2 text-5xl font-black tracking-tight text-[#ff8b52] drop-shadow-[0_4px_0_rgba(255,255,255,0.7)]">Live Puzzle</h1>
+            <p className="mx-auto mb-10 max-w-xl text-base font-bold text-[#8a5b42]">
+              Yuk belajar sambil bermain. Pilih mode yang paling kamu suka lalu mulai petualangan serumu!
+            </p>
+          </div>
+          <div className="relative z-10 grid w-full max-w-3xl gap-5 md:grid-cols-2">
             <button
               onClick={() => { setGameMode('CAMERA'); setGameState('SCANNING'); }}
-              className="group flex flex-col items-center gap-4 p-7 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-[#2FA4D7]/60 hover:bg-zinc-800/80 transition-all duration-300 cursor-pointer shadow-xl"
+              className="group rounded-[2rem] border-4 border-[#8ed7ff] bg-[#fefcff] p-7 text-left shadow-[0_16px_0_rgba(142,215,255,0.45)] transition duration-300 hover:-translate-y-1 hover:bg-[#f5fcff] cursor-pointer"
             >
-              <div className="w-14 h-14 rounded-full bg-[#2FA4D7]/10 flex items-center justify-center group-hover:bg-[#2FA4D7]/20 transition-colors duration-300">
-                <Camera className="w-7 h-7 text-[#2FA4D7]" />
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#dff5ff]">
+                <Camera className="h-8 w-8 text-[#2FA4D7]" />
               </div>
-              <div className="text-center">
-                <h2 className="text-white font-bold text-lg mb-1">Camera Puzzle</h2>
-                <p className="text-zinc-500 text-xs leading-relaxed">Bingkai adegan dengan tanganmu dann susun puzzle foto!</p>
+              <div>
+                <h2 className="mb-2 text-2xl font-black text-[#2c7ea5]">📸 Puzzle Kamera</h2>
+                <p className="text-sm font-bold leading-relaxed text-[#5f6f77]">Buat foto seru dengan tanganmu, lalu susun potongan puzzlenya sampai kembali utuh.</p>
               </div>
             </button>
             <button
               onClick={() => { setGameMode('SPELLING'); setGameState('CATEGORY_SELECT'); }}
-              className="group flex flex-col items-center gap-4 p-7 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-purple-500/60 hover:bg-zinc-800/80 transition-all duration-300 cursor-pointer shadow-xl"
+              className="group rounded-[2rem] border-4 border-[#d7befd] bg-[#fffaff] p-7 text-left shadow-[0_16px_0_rgba(215,190,253,0.45)] transition duration-300 hover:-translate-y-1 hover:bg-[#fff6ff] cursor-pointer"
             >
-              <div className="w-14 h-14 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:bg-purple-500/20 transition-colors duration-300">
-                <BookOpen className="w-7 h-7 text-purple-400" />
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#f2e6ff]">
+                <BookOpen className="h-8 w-8 text-[#9a65e5]" />
               </div>
-              <div className="text-center">
-                <h2 className="text-white font-bold text-lg mb-1">🔤 Spell It!</h2>
-                <p className="text-zinc-500 text-xs leading-relaxed">Susun huruf acak menjadi kata yang benar!</p>
+              <div>
+                <h2 className="mb-2 text-2xl font-black text-[#8754cf]">🔤 Tebak Ejaan</h2>
+                <p className="text-sm font-bold leading-relaxed text-[#6c5e7b]">Susun huruf-huruf acak menjadi kata yang benar dan kumpulkan jawaban hebatmu.</p>
               </div>
             </button>
           </div>
           <button
             onClick={() => { setLbMode('camera'); setGameState('LEADERBOARD'); }}
-            className="mt-8 flex items-center gap-2 text-zinc-600 hover:text-zinc-300 text-sm transition-colors z-10 cursor-pointer"
+            className="relative z-10 mt-8 flex items-center gap-2 rounded-full bg-white/70 px-5 py-3 text-sm font-extrabold text-[#8a5b42] shadow-[0_10px_25px_rgba(134,90,49,0.12)] transition hover:-translate-y-0.5 hover:bg-white cursor-pointer"
           >
-            <ListOrdered className="w-4 h-4" /> Lihat Leaderboard
+            <ListOrdered className="h-4 w-4 text-[#ff9f68]" /> Lihat Papan Bintang
           </button>
         </div>
       )}
 
       {/* ── CATEGORY SELECT ──────────────────────────────────────────────────── */}
       {gameState === 'CATEGORY_SELECT' && (
-        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-zinc-950/96 backdrop-blur-sm animate-in fade-in duration-300">
-          <button onClick={() => { setGameMode(null); setGameState('MODE_SELECT'); }} className="absolute top-5 left-5 flex items-center gap-1 text-zinc-400 hover:text-white text-sm cursor-pointer transition-colors pointer-events-auto">
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-[linear-gradient(180deg,rgba(255,249,223,0.96),rgba(255,235,214,0.98))] backdrop-blur-sm animate-in fade-in duration-300 px-6 text-[#6f4a34]">
+          <button onClick={() => { setGameMode(null); setGameState('MODE_SELECT'); }} className="absolute left-5 top-5 flex items-center gap-1 rounded-full bg-white/80 px-4 py-2 text-sm font-extrabold text-[#8a5b42] shadow-[0_10px_20px_rgba(134,90,49,0.12)] transition hover:bg-white cursor-pointer pointer-events-auto">
             <ChevronLeft className="w-4 h-4" /> Kembali
           </button>
           <div className="text-4xl mb-2">📖</div>
-          <h2 className="text-2xl font-bold text-white mb-1">Pilih Kategori</h2>
-          <p className="text-zinc-500 text-sm mb-8">Kata-kata dalam Bahasa Indonesia</p>
-          <div className="grid grid-cols-2 gap-4 w-full max-w-md px-6">
+          <h2 className="mb-1 text-3xl font-black text-[#ff8b52]">Pilih Kategori</h2>
+          <p className="mb-8 text-sm font-bold text-[#8a5b42]">Yuk pilih tema kata yang ingin kamu mainkan.</p>
+          <div className="grid w-full max-w-2xl gap-4 md:grid-cols-2">
             {Object.entries(WORD_DATABASE).map(([key, cat]) => (
               <button
                 key={key}
                 onClick={() => selectCategoryAndStart(key)}
-                className="group flex items-center gap-4 p-5 rounded-2xl bg-zinc-800/80 border border-zinc-700 hover:border-purple-500/50 hover:bg-zinc-700/60 transition-all cursor-pointer pointer-events-auto shadow-lg"
+                className="group flex items-center gap-4 rounded-[1.75rem] border-4 border-[#ffd8a8] bg-white/90 p-5 text-left shadow-[0_14px_0_rgba(255,216,168,0.5)] transition hover:-translate-y-1 hover:bg-white cursor-pointer pointer-events-auto"
               >
-                <span className="text-3xl">{cat.emoji}</span>
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#fff3de] text-3xl shadow-inner">{cat.emoji}</span>
                 <div className="text-left">
-                  <p className="text-white font-bold text-sm">{cat.label}</p>
-                  <p className="text-zinc-500 text-xs">{cat.words.length} kata</p>
+                  <p className="text-lg font-black text-[#7b553f]">{cat.label}</p>
+                  <p className="text-xs font-bold text-[#a57a60]">{cat.words.length} kata seru</p>
                 </div>
               </button>
             ))}
