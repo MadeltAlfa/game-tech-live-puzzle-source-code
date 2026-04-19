@@ -36,19 +36,21 @@ app.get("/api/leaderboard", (req, res) => {
 });
 
 app.post("/api/leaderboard", (req, res) => {
-  const { name, time, level } = req.body;
-  if (!name || !time || !level) {
+  const { name, time, level, mode, category } = req.body;
+  if (!name || !time || typeof level === 'undefined') {
     return res.status(400).json({ error: "Missing fields" });
   }
 
   const data = getLeaderboard();
-  const newEntry = {
+  const newEntry: any = {
     id: Math.random().toString(36).substr(2, 9),
     name: name.toUpperCase(),
     time,
-    level,
+    level: level ?? 0,
+    mode: mode || 'camera',
     date: Date.now()
   };
+  if (category) newEntry.category = category;
   
   data.push(newEntry);
   saveLeaderboard(data);

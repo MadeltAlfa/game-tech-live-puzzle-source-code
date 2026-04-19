@@ -1,0 +1,1208 @@
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { FilesetResolver, HandLandmarker, DrawingUtils } from '@mediapipe/tasks-vision';
+import {
+  Loader2, RotateCcw, Trophy, Hand, Timer, ListOrdered, ArrowRight,
+  User, Star, Wifi, WifiOff, ChevronLeft, ChevronRight, Camera, BookOpen,
+} from 'lucide-react';
+import { LeaderboardOverlay } from './components/LeaderboardOverlay';
+import { ModeSelectionOverlay } from './components/ModeSelectionOverlay';
+
+// ─── GLOBAL CONFIG ────────────────────────────────────────────────────────────
+const PINCH_THRESHOLD = 0.05;
+const FRAME_THRESHOLD = 0.1;
+const RESET_DWELL_MS = 1500;
+
+// ─── TYPES ────────────────────────────────────────────────────────────────────
+type GameMode = 'CAMERA' | 'SPELLING';
+type GameState = 'MODE_SELECT' | 'SCANNING' | 'CATEGORY_SELECT' | 'PLAYING' | 'SOLVED' | 'LEADERBOARD';
+type WordData = { word: string; hint: string; emoji: string };
+type CategoryInfo = { label: string; emoji: string; words: WordData[] };
+type SpellDrag = {
+  isDragging: boolean; letter: string | null;
+  fromSourceIndex: number | null; fromTargetIndex: number | null;
+  pickupTime: number;
+};
+type LeaderboardEntry = {
+  id?: string; name: string; time: number; date: number; level: number;
+  mode?: 'camera' | 'spelling'; category?: string;
+};
+
+// ─── WORD DATABASE ────────────────────────────────────────────────────────────
+const WORD_DATABASE: Record<string, CategoryInfo> = {
+  animals: {
+    label: 'Hewan', emoji: '🐾',
+    words: [
+      { word: 'KUCING', hint: 'Hewan peliharaan yang suka mengeong', emoji: '🐱' },
+      { word: 'ANJING', hint: 'Sahabat setia manusia yang suka menggonggong', emoji: '🐶' },
+      { word: 'GAJAH', hint: 'Hewan darat terbesar dengan belalai panjang', emoji: '🐘' },
+      { word: 'HARIMAU', hint: 'Kucing besar bergaris oranye dan hitam', emoji: '🐯' },
+      { word: 'KELINCI', hint: 'Hewan berbulu dengan telinga sangat panjang', emoji: '🐰' },
+      { word: 'BURUNG', hint: 'Hewan bersayap yang bisa terbang di langit', emoji: '🐦' },
+      { word: 'KUDA', hint: 'Hewan yang digunakan untuk menunggang', emoji: '🐴' },
+      { word: 'SAPI', hint: 'Hewan sumber susu yang sering kita minum', emoji: '🐄' },
+      { word: 'KAMBING', hint: 'Hewan ternak yang suka memakan dedaunan', emoji: '🐐' },
+      { word: 'BEBEK', hint: 'Unggas yang bisa berenang dan berbunyi kwek-kwek', emoji: '🦆' },
+      { word: 'ULAR', hint: 'Reptil yang tidak berkaki dan melata di tanah', emoji: '🐍' },
+      { word: 'KATAK', hint: 'Amfibi yang suka melompat dan hidup di dua alam', emoji: '🐸' },
+      { word: 'KANGURU', hint: 'Hewan berkantong dari Australia yang melompat jauh', emoji: '🦘' },
+    ],
+  },
+  fruits: {
+    label: 'Buah-buahan', emoji: '🍎',
+    words: [
+      { word: 'APEL', hint: 'Buah berwarna merah atau hijau yang renyah', emoji: '🍎' },
+      { word: 'MANGGA', hint: 'Buah tropis berwarna kuning dengan rasa manis', emoji: '🥭' },
+      { word: 'PISANG', hint: 'Buah berwarna kuning yang disukai monyet', emoji: '🍌' },
+      { word: 'JERUK', hint: 'Buah oranye yang kaya vitamin C', emoji: '🍊' },
+      { word: 'ANGGUR', hint: 'Buah kecil yang tumbuh bergerombol dalam satu tangkai', emoji: '🍇' },
+      { word: 'SEMANGKA', hint: 'Buah besar berisi merah dengan kulit hijau', emoji: '🍉' },
+      { word: 'NANAS', hint: 'Buah berduri di luar dan sangat manis di dalam', emoji: '🍍' },
+      { word: 'MELON', hint: 'Buah besar berwarna hijau dengan daging kuning', emoji: '🍈' },
+      { word: 'PEPAYA', hint: 'Buah tropis berwarna oranye yang kaya vitamin', emoji: '🫐' },
+      { word: 'ALPUKAT', hint: 'Buah hijau dengan daging lembut untuk jus', emoji: '🥑' },
+      { word: 'DURIAN', hint: 'Raja buah berduri dengan aroma kuat khas Indonesia', emoji: '🌵' },
+      { word: 'STROBERI', hint: 'Buah merah kecil berbentuk hati dengan rasa segar', emoji: '🍓' },
+    ],
+  },
+  colors: {
+    label: 'Warna', emoji: '🎨',
+    words: [
+      { word: 'MERAH', hint: 'Warna seperti darah dan tomat yang matang', emoji: '🔴' },
+      { word: 'BIRU', hint: 'Warna seperti langit siang hari dan lautan dalam', emoji: '🔵' },
+      { word: 'HIJAU', hint: 'Warna seperti daun segar dan rumput di taman', emoji: '🟢' },
+      { word: 'KUNING', hint: 'Warna seperti matahari dan pisang yang matang', emoji: '🟡' },
+      { word: 'UNGU', hint: 'Campuran warna merah dan biru yang cantik', emoji: '🟣' },
+      { word: 'ORANYE', hint: 'Warna seperti jeruk dan matahari terbenam', emoji: '🟠' },
+      { word: 'HITAM', hint: 'Warna yang menyerap semua cahaya', emoji: '⚫' },
+      { word: 'PUTIH', hint: 'Warna yang memantulkan semua cahaya', emoji: '⚪' },
+      { word: 'COKLAT', hint: 'Warna seperti tanah dan batang kayu yang hangat', emoji: '🟤' },
+      { word: 'PERAK', hint: 'Warna mengkilap seperti logam mulia berwarna abu', emoji: '🩶' },
+      { word: 'KREM', hint: 'Warna putih kekuningan seperti kopi susu lembut', emoji: '🌾' },
+    ],
+  },
+  school: {
+    label: 'Sekolah', emoji: '📚',
+    words: [
+      { word: 'BUKU', hint: 'Tempat menyimpan ilmu pengetahuan dalam tulisan', emoji: '📚' },
+      { word: 'PENSIL', hint: 'Alat tulis dari kayu yang bisa dihapus', emoji: '✏️' },
+      { word: 'PENGGARIS', hint: 'Alat untuk mengukur panjang dan membuat garis lurus', emoji: '📏' },
+      { word: 'KAPUR', hint: 'Alat tulis untuk papan tulis berwarna putih', emoji: '🖊️' },
+      { word: 'KELAS', hint: 'Ruangan tempat murid belajar bersama guru', emoji: '🏫' },
+      { word: 'UJIAN', hint: 'Tes untuk mengukur kemampuan siswa', emoji: '📝' },
+      { word: 'GURU', hint: 'Orang yang mengajar dan mendidik murid', emoji: '👩‍🏫' },
+      { word: 'MURID', hint: 'Orang yang belajar di sekolah setiap hari', emoji: '🧑‍🎓' },
+      { word: 'NILAI', hint: 'Angka yang menunjukkan hasil belajar kita', emoji: '⭐' },
+      { word: 'SOAL', hint: 'Pertanyaan yang harus dijawab dalam ujian', emoji: '❓' },
+      { word: 'RAPOR', hint: 'Buku hasil belajar siswa tiap semester', emoji: '📋' },
+      { word: 'SEKOLAH', hint: 'Tempat siswa belajar dan menuntut ilmu', emoji: '🏛️' },
+    ],
+  },
+};
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function shuffleArray<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
+  const words = text.split(' ');
+  let line = '';
+  let ly = y;
+  for (const word of words) {
+    const test = line + word + ' ';
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line.trim(), x, ly);
+      line = word + ' ';
+      ly += lineHeight;
+    } else { line = test; }
+  }
+  if (line.trim()) ctx.fillText(line.trim(), x, ly);
+}
+
+// ─── CANVAS DRAWING HELPERS ───────────────────────────────────────────────────
+function drawRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function drawLetterTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, letter: string,
+  { isHovered = false, isDragging = false }: { isHovered?: boolean; isDragging?: boolean } = {}) {
+  ctx.save();
+  if (isDragging) { ctx.shadowColor = 'rgba(0,180,255,0.5)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8; }
+  const g = ctx.createLinearGradient(x, y, x, y + size);
+  if (isDragging) { g.addColorStop(0, '#2FA4D7'); g.addColorStop(1, '#1a7ba8'); }
+  else if (isHovered) { g.addColorStop(0, '#3bbce8'); g.addColorStop(1, '#2FA4D7'); }
+  else { g.addColorStop(0, '#1a3a5c'); g.addColorStop(1, '#0d2238'); }
+  ctx.fillStyle = g;
+  drawRoundRect(ctx, x, y, size, size, 8);
+  ctx.fill();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = isDragging || isHovered ? 'rgba(47,164,215,0.9)' : 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = isDragging ? 2 : 1;
+  ctx.stroke();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${Math.floor(size * 0.46)}px "JetBrains Mono",monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(letter, x + size / 2, y + size / 2);
+  ctx.restore();
+}
+
+function drawTargetSlot(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, idx: number, letter: string | null,
+  { isHovered = false, isCorrect = false, isWrong = false }: { isHovered?: boolean; isCorrect?: boolean; isWrong?: boolean } = {}) {
+  ctx.save();
+  if (letter) {
+    if (isWrong) ctx.fillStyle = 'rgba(239,68,68,0.25)';
+    else if (isHovered) ctx.fillStyle = 'rgba(47,164,215,0.3)';
+    else if (isCorrect) ctx.fillStyle = 'rgba(34,197,94,0.2)';
+    else ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  } else {
+    ctx.fillStyle = isHovered ? 'rgba(47,164,215,0.15)' : 'rgba(255,255,255,0.04)';
+  }
+  drawRoundRect(ctx, x, y, size, size, 8);
+  ctx.fill();
+  ctx.setLineDash(letter ? [] : [5, 5]);
+  if (isWrong) ctx.strokeStyle = '#ef4444';
+  else if (isCorrect) ctx.strokeStyle = '#22c55e';
+  else if (isHovered) ctx.strokeStyle = '#2FA4D7';
+  else if (letter) ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+  else ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = isWrong || isHovered ? 2 : 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255,255,255,0.15)';
+  ctx.font = `9px "JetBrains Mono",monospace`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText((idx + 1).toString(), x + size / 2, y + size + 4);
+  if (letter) {
+    ctx.fillStyle = isWrong ? '#fca5a5' : isCorrect ? '#86efac' : '#fff';
+    ctx.font = `bold ${Math.floor(size * 0.46)}px "JetBrains Mono",monospace`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(letter, x + size / 2, y + size / 2);
+  }
+  ctx.restore();
+}
+
+
+// ─── CAMERA-MODE HELPERS (unchanged) ─────────────────────────────────────────
+function captureFrame(video: HTMLVideoElement, width: number, height: number): ImageData {
+  const c = document.createElement('canvas');
+  c.width = width; c.height = height;
+  const ctx = c.getContext('2d')!;
+  ctx.translate(width, 0); ctx.scale(-1, 1);
+  ctx.drawImage(video, 0, 0, width, height);
+  return ctx.getImageData(0, 0, width, height);
+}
+
+function generatePuzzleState(cols: number, rows: number) {
+  const tiles = [];
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++)
+      tiles.push({ currentX: x, currentY: y, origX: x, origY: y, id: y * cols + x });
+  for (let i = tiles.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+  }
+  return tiles;
+}
+
+function checkWinCondition(tiles: any[]) {
+  return tiles.every((t, i) => t.id === i);
+}
+
+function renderPuzzleGame(ctx: CanvasRenderingContext2D, img: ImageBitmap | HTMLCanvasElement,
+  tiles: any[], cols: number, rows: number, dW: number, dH: number,
+  dragInfo: { index: number; x: number; y: number } | null, hoverIndex: number | null) {
+  const dTW = dW / cols, dTH = dH / rows;
+  const sTW = img.width / cols, sTH = img.height / rows;
+  ctx.fillStyle = '#111'; ctx.fillRect(0, 0, dW, dH);
+  const draw = (tile: any, dx: number, dy: number, w: number, h: number, drag = false) => {
+    ctx.save();
+    if (drag) { ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 15; ctx.shadowOffsetY = 10; ctx.strokeStyle = '#2FA4D7'; ctx.lineWidth = 2; }
+    else { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; }
+    ctx.drawImage(img, tile.origX * sTW, tile.origY * sTH, sTW, sTH, dx, dy, w, h);
+    ctx.strokeRect(dx, dy, w, h);
+    ctx.restore();
+  };
+  tiles.forEach((tile, ci) => {
+    const dx = (ci % cols) * dTW, dy = Math.floor(ci / cols) * dTH;
+    if (dragInfo && dragInfo.index === ci) {
+      ctx.fillStyle = '#222'; ctx.fillRect(dx, dy, dTW, dTH);
+      ctx.strokeStyle = '#333'; ctx.strokeRect(dx, dy, dTW, dTH);
+    } else if (dragInfo && hoverIndex === ci) {
+      ctx.save(); ctx.globalAlpha = 0.5; draw(tile, dx, dy, dTW, dTH);
+      ctx.fillStyle = 'rgba(47,164,215,0.2)'; ctx.strokeStyle = '#2FA4D7'; ctx.lineWidth = 2;
+      ctx.fillRect(dx, dy, dTW, dTH); ctx.strokeRect(dx, dy, dTW, dTH); ctx.restore();
+    } else { draw(tile, dx, dy, dTW, dTH); }
+  });
+  if (dragInfo) {
+    const t = tiles[dragInfo.index];
+    const dw = dTW * 1.1, dh = dTH * 1.1;
+    draw(t, dragInfo.x - dw / 2, dragInfo.y - dh / 2, dw, dh, true);
+  }
+}
+
+// ─── COMPONENT ────────────────────────────────────────────────────────────────
+interface GestureCameraProps { onError: (e: Error) => void; }
+
+const GestureCamera: React.FC<GestureCameraProps> = ({ onError }) => {
+  const [modelLoaded, setModelLoaded] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [gameState, setGameState] = useState<GameState>('MODE_SELECT');
+  const [gameMode, setGameMode] = useState<GameMode | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [timeElapsed, setTimeElapsed] = useState(0);
+  const [currentLevel, setCurrentLevel] = useState(1);
+  const gridRows = currentLevel + 2;
+  const gridCols = currentLevel + 2;
+
+  // Spelling UI state
+  const [currentCategory, setCurrentCategory] = useState('');
+  const [currentWordForDisplay, setCurrentWordForDisplay] = useState<WordData | null>(null);
+
+  // Leaderboard state
+  const [allLeaderboard, setAllLeaderboard] = useState<LeaderboardEntry[]>(() => {
+    try { const c = localStorage.getItem('live-puzzle-lb-all'); return c ? JSON.parse(c) : []; } catch { return []; }
+  });
+  const [lbMode, setLbMode] = useState<'camera' | 'spelling'>('camera');
+  const [lbCategory, setLbCategory] = useState('animals');
+  const [playerName, setPlayerName] = useState('');
+  const [personalBest, setPersonalBest] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);
+  const [wrongAnswer, setWrongAnswer] = useState(false);
+  const wrongAnswerRef = useRef(false);
+
+  // DOM refs
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const handLandmarkerRef = useRef<HandLandmarker | null>(null);
+  const requestRef = useRef<number>(null);
+
+  // Camera-mode refs
+  const puzzleTilesRef = useRef<any[]>([]);
+  const puzzleImageRef = useRef<HTMLCanvasElement | null>(null);
+  const boardCoordsRef = useRef<{ minX: number; maxX: number; minY: number; maxY: number } | null>(null);
+  const smoothCursorRef = useRef({ x: 0, y: 0 });
+  const dragRef = useRef<{ isDragging: boolean; tileIndex: number | null }>({ isDragging: false, tileIndex: null });
+  const lastPinchTimeRef = useRef(0);
+  const lastFrameCoordsRef = useRef<any>(null);
+  const fistHoldStartRef = useRef<number | null>(null);
+
+  // Spelling-mode refs
+  const spellSourceRef = useRef<(string | null)[]>([]);
+  const spellTargetRef = useRef<(string | null)[]>([]);
+  const spellDragRef = useRef<SpellDrag>({ isDragging: false, letter: null, fromSourceIndex: null, fromTargetIndex: null, pickupTime: 0 });
+  const spellDropTimeRef = useRef(0);
+  const currentWordRef = useRef<WordData | null>(null);
+  const currentCategoryRef = useRef('');
+  const wordsUsedRef = useRef<string[]>([]);
+
+  // ─── Filtered leaderboard ───────────────────────────────────────────────────
+  const filteredLeaderboard = useMemo(() => {
+    if (lbMode === 'camera') {
+      return allLeaderboard
+        .filter(e => (e.mode === 'camera' || !e.mode) && e.level === currentLevel)
+        .sort((a, b) => a.time - b.time).slice(0, 50);
+    }
+    return allLeaderboard
+      .filter(e => e.mode === 'spelling' && e.category === lbCategory)
+      .sort((a, b) => a.time - b.time).slice(0, 50);
+  }, [allLeaderboard, lbMode, lbCategory, currentLevel]);
+
+  // ─── Local prefs ───────────────────────────────────────────────────────────
+  useEffect(() => {
+    const n = localStorage.getItem('live-puzzle-player-name');
+    if (n) setPlayerName(n);
+    const b = localStorage.getItem(`live-puzzle-best-lvl-${currentLevel}`);
+    if (b) setPersonalBest(parseInt(b));
+  }, []);
+  useEffect(() => {
+    const b = localStorage.getItem(`live-puzzle-best-lvl-${currentLevel}`);
+    setPersonalBest(b ? parseInt(b) : null);
+  }, [currentLevel]);
+
+  // ─── Leaderboard polling ────────────────────────────────────────────────────
+  useEffect(() => {
+    const fetch_ = async () => {
+      try {
+        const r = await fetch('/api/leaderboard');
+        if (r.ok) {
+          const d: LeaderboardEntry[] = await r.json();
+          setIsConnected(true);
+          setAllLeaderboard(d);
+          localStorage.setItem('live-puzzle-lb-all', JSON.stringify(d));
+        } else setIsConnected(false);
+      } catch { setIsConnected(false); }
+    };
+    fetch_();
+    const iv = setInterval(fetch_, 10000);
+    return () => clearInterval(iv);
+  }, []);
+
+  // ─── MediaPipe init ─────────────────────────────────────────────────────────
+  useEffect(() => {
+    (async () => {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+        );
+        handLandmarkerRef.current = await HandLandmarker.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' },
+          runningMode: 'VIDEO', numHands: 2,
+        });
+        setModelLoaded(true);
+      } catch { setLocalError('AI Model failed to load.'); }
+    })();
+  }, []);
+
+  // ─── Camera init ───────────────────────────────────────────────────────────
+  useEffect(() => {
+    (async () => {
+      if (!videoRef.current) return;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } });
+        videoRef.current.srcObject = stream;
+        videoRef.current.onloadedmetadata = () => videoRef.current?.play().then(() => setCameraReady(true));
+      } catch { setLocalError('Camera access denied.'); }
+    })();
+  }, []);
+
+  // ─── Timer ─────────────────────────────────────────────────────────────────
+  useEffect(() => {
+    let iv: number;
+    if (gameState === 'PLAYING') {
+      const start = Date.now();
+      iv = window.setInterval(() => setTimeElapsed(Date.now() - start), 100);
+    }
+    return () => clearInterval(iv);
+  }, [gameState]);
+
+  // ─── Game functions ─────────────────────────────────────────────────────────
+  const initSpellingGame = (wordData: WordData) => {
+    const shuffled = shuffleArray(wordData.word.split(''));
+    spellSourceRef.current = shuffled;
+    spellTargetRef.current = new Array(wordData.word.length).fill(null);
+    spellDragRef.current = { isDragging: false, letter: null, fromSourceIndex: null, fromTargetIndex: null, pickupTime: 0 };
+    spellDropTimeRef.current = 0;
+    currentWordRef.current = wordData;
+    setCurrentWordForDisplay(wordData);
+  };
+
+  const selectCategoryAndStart = (category: string) => {
+    currentCategoryRef.current = category;
+    setCurrentCategory(category);
+    wordsUsedRef.current = [];
+    const words = WORD_DATABASE[category].words;
+    const word = words[Math.floor(Math.random() * words.length)];
+    wordsUsedRef.current = [word.word];
+    initSpellingGame(word);
+    setTimeElapsed(0);
+    setGameState('PLAYING');
+  };
+
+  const nextSpellingWord = () => {
+    const words = WORD_DATABASE[currentCategoryRef.current]?.words || [];
+    const used = wordsUsedRef.current;
+    let pool = words.filter(w => !used.includes(w.word));
+    if (!pool.length) { wordsUsedRef.current = []; pool = words; }
+    const word = pool[Math.floor(Math.random() * pool.length)];
+    wordsUsedRef.current = [...wordsUsedRef.current, word.word];
+    initSpellingGame(word);
+    setTimeElapsed(0);
+    setIsSubmitting(false);
+    setGameState('PLAYING');
+  };
+
+  const resetSpellingWord = () => {
+    if (currentWordRef.current) {
+      const shuffled = shuffleArray(currentWordRef.current.word.split(''));
+      spellSourceRef.current = shuffled;
+      spellTargetRef.current = new Array(currentWordRef.current.word.length).fill(null);
+      spellDragRef.current = { isDragging: false, letter: null, fromSourceIndex: null, fromTargetIndex: null, pickupTime: 0 };
+    }
+  };
+
+  const resetGame = () => {
+    setGameState('MODE_SELECT');
+    setGameMode(null);
+    puzzleTilesRef.current = [];
+    dragRef.current = { isDragging: false, tileIndex: null };
+    boardCoordsRef.current = null;
+    fistHoldStartRef.current = null;
+    setTimeElapsed(0);
+    setIsSubmitting(false);
+    spellSourceRef.current = [];
+    spellTargetRef.current = [];
+    spellDragRef.current = { isDragging: false, letter: null, fromSourceIndex: null, fromTargetIndex: null, pickupTime: 0 };
+    currentWordRef.current = null;
+    wordsUsedRef.current = [];
+    setCurrentWordForDisplay(null);
+  };
+
+  const submitScore = async () => {
+    if (!playerName.trim() || isSubmitting) return;
+    setIsSubmitting(true);
+    const cleanName = playerName.trim().toUpperCase();
+    localStorage.setItem('live-puzzle-player-name', cleanName);
+    if (gameMode === 'CAMERA' && (personalBest === null || timeElapsed < personalBest)) {
+      setPersonalBest(timeElapsed);
+      localStorage.setItem(`live-puzzle-best-lvl-${currentLevel}`, timeElapsed.toString());
+    }
+    try {
+      const body: any = { name: cleanName, time: timeElapsed, level: gameMode === 'CAMERA' ? currentLevel : 0, mode: gameMode === 'CAMERA' ? 'camera' : 'spelling' };
+      if (gameMode === 'SPELLING') body.category = currentCategoryRef.current;
+      const r = await fetch('/api/leaderboard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) {
+        setLbMode(gameMode === 'SPELLING' ? 'spelling' : 'camera');
+        if (gameMode === 'SPELLING') setLbCategory(currentCategoryRef.current);
+        setGameState('LEADERBOARD');
+      } else throw new Error();
+    } catch { alert('Could not save score.'); }
+    finally { setIsSubmitting(false); }
+  };
+
+  const formatTime = (ms: number) => {
+    const s = Math.floor(ms / 1000);
+    return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
+  };
+
+  const changeLevel = (dir: number) => {
+    const next = currentLevel + dir;
+    if (next >= 1 && next <= 5) setCurrentLevel(next);
+  };
+
+  // ─── RENDER LOOP ────────────────────────────────────────────────────────────
+  const renderLoop = useCallback(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    const landmarker = handLandmarkerRef.current;
+    if (!video || !canvas || !cameraReady) { requestRef.current = requestAnimationFrame(renderLoop); return; }
+    if (video.readyState < 2) { requestRef.current = requestAnimationFrame(renderLoop); return; }
+
+    if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    let results: any = null;
+    if (landmarker && modelLoaded) results = landmarker.detectForVideo(video, performance.now());
+
+    // ── Helper: draw mirrored camera ─────────────────────────────────────────
+    const drawCamera = (alpha = 1) => {
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.translate(W, 0); ctx.scale(-1, 1);
+      ctx.drawImage(video, 0, 0, W, H);
+      ctx.restore();
+    };
+
+    // ── Helper: update cursor ─────────────────────────────────────────────────
+    let isPinching = false;
+    if (results?.landmarks?.length > 0) {
+      const hand = results.landmarks[0];
+      const ix = hand[8], th = hand[4];
+      const rawX = (1 - (ix.x + th.x) / 2) * W;
+      const rawY = ((ix.y + th.y) / 2) * H;
+      const dist = Math.hypot(rawX - smoothCursorRef.current.x, rawY - smoothCursorRef.current.y);
+      const alpha = dist > 100 ? 1 : 0.4;
+      smoothCursorRef.current.x = smoothCursorRef.current.x * (1 - alpha) + rawX * alpha;
+      smoothCursorRef.current.y = smoothCursorRef.current.y * (1 - alpha) + rawY * alpha;
+      isPinching = Math.hypot(ix.x - th.x, ix.y - th.y) < PINCH_THRESHOLD;
+    }
+    const curX = smoothCursorRef.current.x, curY = smoothCursorRef.current.y;
+
+    // ════════════════════════════════════════════════════════════════════════
+    // MODE SELECT / CATEGORY SELECT: just show subtle camera fade
+    // ════════════════════════════════════════════════════════════════════════
+    if (gameState === 'MODE_SELECT' || gameState === 'CATEGORY_SELECT') {
+      drawCamera(0.25);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+      requestRef.current = requestAnimationFrame(renderLoop);
+      return;
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // SPELLING - PLAYING or SOLVED
+    // ════════════════════════════════════════════════════════════════════════
+    if (gameMode === 'SPELLING' && (gameState === 'PLAYING' || gameState === 'SOLVED') && currentWordRef.current) {
+      drawCamera(1);
+      ctx.fillStyle = 'rgba(0,0,0,0.70)'; ctx.fillRect(0, 0, W, H);
+
+      const wd = currentWordRef.current;
+      const N = wd.word.length;
+      const gap = 10;
+      const tileSize = Math.min(72, (W * 0.88 - (N - 1) * gap) / N);
+      const totalW = N * tileSize + (N - 1) * gap;
+      const sX = (W - totalW) / 2;
+      const targetY = H * 0.40;
+      const sourceY = H * 0.64;
+
+      // ── Hint box ─────────────────────────────────────────────────────────
+      const hBox = { x: W * 0.08, y: H * 0.08, w: W * 0.84, h: H * 0.22 };
+      ctx.fillStyle = 'rgba(10,20,40,0.88)';
+      drawRoundRect(ctx, hBox.x, hBox.y, hBox.w, hBox.h, 14);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(47,164,215,0.25)'; ctx.lineWidth = 1; ctx.setLineDash([]); ctx.stroke();
+
+      // Category label
+      const catLabel = WORD_DATABASE[currentCategoryRef.current]?.label || '';
+      ctx.fillStyle = '#2FA4D7';
+      ctx.font = `bold ${Math.floor(H * 0.018)}px "JetBrains Mono",monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(catLabel.toUpperCase(), W / 2, hBox.y + 10);
+
+      // Emoji
+      ctx.font = `${Math.floor(H * 0.085)}px serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+      ctx.fillText(wd.emoji, hBox.x + hBox.w * 0.16, hBox.y + hBox.h * 0.58);
+
+      // Hint text
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.font = `${Math.floor(H * 0.026)}px "JetBrains Mono",monospace`;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      wrapCanvasText(ctx, wd.hint, hBox.x + hBox.w * 0.28, hBox.y + hBox.h * 0.52, hBox.w * 0.67, Math.floor(H * 0.034));
+
+      // ── Target slots ──────────────────────────────────────────────────────
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.font = `bold ${Math.floor(H * 0.02)}px "JetBrains Mono",monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('▼  SUSUN KATA DI SINI  ▼', W / 2, targetY - 8);
+
+      let hovTgt = -1, hovSrc = -1;
+      const overTile = (cx: number, cy: number, i: number, ty: number) => {
+        const tx = sX + i * (tileSize + gap);
+        return cx >= tx - 4 && cx <= tx + tileSize + 4 && cy >= ty - 4 && cy <= ty + tileSize + 4;
+      };
+
+      if (!spellDragRef.current.isDragging) {
+        for (let i = 0; i < N; i++) if (overTile(curX, curY, i, targetY)) { hovTgt = i; break; }
+        for (let i = 0; i < N; i++) if (spellSourceRef.current[i] !== null && overTile(curX, curY, i, sourceY)) { hovSrc = i; break; }
+      } else {
+        for (let i = 0; i < N; i++) if (overTile(curX, curY, i, targetY)) { hovTgt = i; break; }
+      }
+
+      const allFilledWrong = wrongAnswerRef.current;
+      for (let i = 0; i < N; i++) {
+        const tx = sX + i * (tileSize + gap);
+        const letter = spellTargetRef.current[i];
+        const isCorrectLetter = letter !== null && letter === wd.word[i];
+        const isWrongLetter = allFilledWrong && letter !== null && !isCorrectLetter;
+        drawTargetSlot(ctx, tx, targetY, tileSize, i, letter, {
+          isHovered: hovTgt === i && spellDragRef.current.isDragging,
+          isCorrect: isCorrectLetter && !allFilledWrong,
+          isWrong: isWrongLetter,
+        });
+      }
+
+      // ── Source tiles ──────────────────────────────────────────────────────
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.font = `${Math.floor(H * 0.017)}px "JetBrains Mono",monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText('HURUF TERSEDIA', W / 2, sourceY - 8);
+
+      for (let i = 0; i < N; i++) {
+        const tx = sX + i * (tileSize + gap);
+        const letter = spellSourceRef.current[i];
+        if (letter !== null) {
+          drawLetterTile(ctx, tx, sourceY, tileSize, letter, { isHovered: hovSrc === i });
+        } else {
+          ctx.save();
+          drawRoundRect(ctx, tx, sourceY, tileSize, tileSize, 8);
+          ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // ── Interaction ───────────────────────────────────────────────────────
+      if (gameState === 'PLAYING') {
+        const now = Date.now();
+        const sd = spellDragRef.current;
+        if (isPinching && !sd.isDragging && now - spellDropTimeRef.current > 300) {
+          if (hovSrc >= 0 && spellSourceRef.current[hovSrc] !== null) {
+            const letter = spellSourceRef.current[hovSrc]!;
+            spellSourceRef.current[hovSrc] = null;
+            spellDragRef.current = { isDragging: true, letter, fromSourceIndex: hovSrc, fromTargetIndex: null, pickupTime: now };
+          } else if (hovTgt >= 0 && spellTargetRef.current[hovTgt] !== null) {
+            const letter = spellTargetRef.current[hovTgt]!;
+            spellTargetRef.current[hovTgt] = null;
+            spellDragRef.current = { isDragging: true, letter, fromSourceIndex: null, fromTargetIndex: hovTgt, pickupTime: now };
+          }
+        } else if (!isPinching && sd.isDragging && now - sd.pickupTime > 200) {
+          let dropped = false;
+          if (hovTgt >= 0 && spellTargetRef.current[hovTgt] === null) {
+            spellTargetRef.current[hovTgt] = sd.letter;
+            dropped = true;
+          }
+          if (!dropped) {
+            if (sd.fromSourceIndex !== null) spellSourceRef.current[sd.fromSourceIndex] = sd.letter;
+            else if (sd.fromTargetIndex !== null) spellTargetRef.current[sd.fromTargetIndex] = sd.letter;
+          }
+          spellDragRef.current = { isDragging: false, letter: null, fromSourceIndex: null, fromTargetIndex: null, pickupTime: 0 };
+          spellDropTimeRef.current = now;
+          if (dropped && spellTargetRef.current.every(l => l !== null)) {
+            if (spellTargetRef.current.join('') === wd.word) {
+              setGameState('SOLVED');
+            } else if (!wrongAnswerRef.current) {
+              // All slots filled but wrong word — show feedback
+              wrongAnswerRef.current = true;
+              setWrongAnswer(true);
+              setTimeout(() => {
+                wrongAnswerRef.current = false;
+                setWrongAnswer(false);
+              }, 1800);
+            }
+          }
+        }
+      }
+
+      // ── Dragging tile ─────────────────────────────────────────────────────
+      if (spellDragRef.current.isDragging && spellDragRef.current.letter) {
+        const ds = tileSize * 1.08;
+        drawLetterTile(ctx, curX - ds / 2, curY - ds / 2, ds, spellDragRef.current.letter, { isDragging: true });
+      }
+
+      // ── Cursor ────────────────────────────────────────────────────────────
+      if (results?.landmarks?.length > 0) {
+        ctx.beginPath(); ctx.arc(curX, curY, 11, 0, Math.PI * 2);
+        if (spellDragRef.current.isDragging) { ctx.fillStyle = '#2FA4D7'; ctx.fill(); }
+        else { ctx.strokeStyle = '#2FA4D7'; ctx.lineWidth = 2.5; ctx.stroke(); }
+      }
+
+      // ── Hand skeleton ─────────────────────────────────────────────────────
+      if (results?.landmarks) {
+        const du = new DrawingUtils(ctx);
+        for (const lm of results.landmarks) {
+          ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);
+          du.drawConnectors(lm, HandLandmarker.HAND_CONNECTIONS, { color: 'rgba(255,255,255,0.3)', lineWidth: 2 });
+          du.drawLandmarks(lm, { color: 'rgba(255,255,255,0.5)', radius: 2, lineWidth: 1 });
+          ctx.restore();
+        }
+      }
+
+      // ── Palm reset gesture (reshuffles word) ──────────────────────────────
+      let isReset = false;
+      if (results?.landmarks?.length === 2 && gameState === 'PLAYING') {
+        const handsOpen = results.landmarks.map((hand: any) => {
+          const tips = [8, 12, 16, 20], pips = [6, 10, 14, 18];
+          return tips.filter((t, i) => Math.hypot(hand[t].x - hand[0].x, hand[t].y - hand[0].y) > Math.hypot(hand[pips[i]].x - hand[0].x, hand[pips[i]].y - hand[0].y)).length === 4;
+        });
+        isReset = handsOpen[0] && handsOpen[1];
+      }
+      if (isReset && gameState === 'PLAYING') {
+        if (!fistHoldStartRef.current) fistHoldStartRef.current = performance.now();
+        const elapsed = performance.now() - fistHoldStartRef.current;
+        const prog = Math.min(elapsed / RESET_DWELL_MS, 1);
+        const cx = W / 2, cy = H / 2;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, 52, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+        ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = `bold 13px "JetBrains Mono",monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('ACAK ULANG', cx, cy - 6);
+        ctx.font = `10px "JetBrains Mono",monospace`; ctx.fillText('Angkat 2 tangan', cx, cy + 10);
+        ctx.restore();
+        if (elapsed > RESET_DWELL_MS) { resetSpellingWord(); fistHoldStartRef.current = null; }
+      } else { fistHoldStartRef.current = null; }
+
+      requestRef.current = requestAnimationFrame(renderLoop);
+      return;
+    }
+
+    // ════════════════════════════════════════════════════════════════════════
+    // CAMERA MODE (original logic)
+    // ════════════════════════════════════════════════════════════════════════
+    if (gameState === 'SCANNING' || gameState === 'LEADERBOARD') {
+      drawCamera(1);
+      let validFrame = false;
+      if (gameState === 'SCANNING' && results?.landmarks?.length === 2) {
+        const h1 = results.landmarks[0], h2 = results.landmarks[1];
+        const d1 = Math.hypot(h1[8].x - h1[4].x, h1[8].y - h1[4].y);
+        const d2 = Math.hypot(h2[8].x - h2[4].x, h2[8].y - h2[4].y);
+        if (d1 > FRAME_THRESHOLD && d2 > FRAME_THRESHOLD) {
+          const allX = [h1[8].x, h1[4].x, h2[8].x, h2[4].x];
+          const allY = [h1[8].y, h1[4].y, h2[8].y, h2[4].y];
+          lastFrameCoordsRef.current = { minX: Math.min(...allX), maxX: Math.max(...allX), minY: Math.min(...allY), maxY: Math.max(...allY) };
+          validFrame = true;
+        }
+        if (d1 < PINCH_THRESHOLD && d2 < PINCH_THRESHOLD && lastFrameCoordsRef.current) {
+          const now = Date.now();
+          if (now - lastPinchTimeRef.current > 1000) {
+            lastPinchTimeRef.current = now;
+            const frame = captureFrame(video, W, H);
+            const c = lastFrameCoordsRef.current;
+            const sx = (1 - c.maxX) * W, sy = c.minY * H;
+            const sw = ((1 - c.minX) * W) - sx, sh = (c.maxY * H) - sy;
+            if (sw > 0 && sh > 0) {
+              const crop = document.createElement('canvas');
+              crop.width = sw * 2; crop.height = sh * 2;
+              const cCtx = crop.getContext('2d')!;
+              const tmp = document.createElement('canvas');
+              tmp.width = W; tmp.height = H;
+              tmp.getContext('2d')!.putImageData(frame, 0, 0);
+              cCtx.drawImage(tmp, sx, sy, sw, sh, 0, 0, crop.width, crop.height);
+              puzzleImageRef.current = crop;
+              puzzleTilesRef.current = generatePuzzleState(gridCols, gridRows);
+              boardCoordsRef.current = { ...c };
+              setGameState('PLAYING');
+            }
+          }
+        }
+      }
+      if (lastFrameCoordsRef.current && validFrame && gameState === 'SCANNING') {
+        const c = lastFrameCoordsRef.current;
+        const sx = (1 - c.maxX) * W, ex = (1 - c.minX) * W, sy = c.minY * H, ey = c.maxY * H;
+        ctx.strokeStyle = '#2FA4D7'; ctx.lineWidth = 4; ctx.strokeRect(sx, sy, ex - sx, ey - sy);
+        ctx.fillStyle = 'white'; ctx.font = 'bold 14px monospace'; ctx.fillText('PINCH TO CAPTURE', sx, sy - 8);
+      }
+    } else if ((gameState === 'PLAYING' || gameState === 'SOLVED') && puzzleImageRef.current && boardCoordsRef.current) {
+      drawCamera(1);
+      const c = boardCoordsRef.current;
+      const bSX = (1 - c.maxX) * W, bSY = c.minY * H;
+      const bW = ((1 - c.minX) * W) - bSX, bH = (c.maxY * H) - bSY;
+      let hoverIndex: number | null = null;
+      const relX = curX - bSX, relY = curY - bSY;
+      if (relX >= 0 && relX <= bW && relY >= 0 && relY <= bH) {
+        const col = Math.floor(relX / (bW / gridCols)), row = Math.floor(relY / (bH / gridRows));
+        if (col >= 0 && col < gridCols && row >= 0 && row < gridRows) hoverIndex = row * gridCols + col;
+      }
+      if (gameState === 'PLAYING') {
+        if (isPinching) {
+          if (!dragRef.current.isDragging && hoverIndex !== null) dragRef.current = { isDragging: true, tileIndex: hoverIndex };
+        } else {
+          if (dragRef.current.isDragging) {
+            const si = dragRef.current.tileIndex, ei = hoverIndex;
+            if (si !== null && ei !== null && si !== ei) {
+              const nt = [...puzzleTilesRef.current];
+              [nt[si], nt[ei]] = [nt[ei], nt[si]];
+              puzzleTilesRef.current = nt;
+              if (checkWinCondition(nt)) setGameState('SOLVED');
+            }
+            dragRef.current = { isDragging: false, tileIndex: null };
+          }
+        }
+      }
+      ctx.save(); ctx.translate(bSX, bSY);
+      renderPuzzleGame(ctx, puzzleImageRef.current, puzzleTilesRef.current, gridCols, gridRows, bW, bH,
+        dragRef.current.isDragging && dragRef.current.tileIndex !== null ? { index: dragRef.current.tileIndex, x: relX, y: relY } : null, hoverIndex);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.strokeRect(0, 0, bW, bH);
+      ctx.restore();
+
+      // Cursor
+      if (results?.landmarks?.length > 0) {
+        ctx.beginPath(); ctx.arc(curX, curY, 10, 0, Math.PI * 2);
+        if (dragRef.current.isDragging) { ctx.fillStyle = '#2FA4D7'; ctx.fill(); }
+        else { ctx.strokeStyle = '#2FA4D7'; ctx.lineWidth = 2; ctx.stroke(); }
+      }
+
+      // Reset gesture
+      let isReset2 = false;
+      if (results?.landmarks?.length === 2 && gameState === 'PLAYING') {
+        const handsOpen = results.landmarks.map((hand: any) => {
+          const tips = [8, 12, 16, 20], pips = [6, 10, 14, 18];
+          return tips.filter((t, i) => Math.hypot(hand[t].x - hand[0].x, hand[t].y - hand[0].y) > Math.hypot(hand[pips[i]].x - hand[0].x, hand[pips[i]].y - hand[0].y)).length === 4;
+        });
+        isReset2 = handsOpen[0] && handsOpen[1];
+      }
+      if (isReset2 && gameState === 'PLAYING') {
+        if (!fistHoldStartRef.current) fistHoldStartRef.current = performance.now();
+        const elapsed = performance.now() - fistHoldStartRef.current;
+        const prog = Math.min(elapsed / RESET_DWELL_MS, 1);
+        const cx = W / 2, cy = H / 2;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, 50, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, cy, 50, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+        ctx.strokeStyle = '#2FA4D7'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('RESETTING', cx, cy - 5); ctx.font = '10px monospace'; ctx.fillText('Raise Both Hands', cx, cy + 10);
+        ctx.restore();
+        if (elapsed > RESET_DWELL_MS) { setGameState('SCANNING'); puzzleTilesRef.current = []; dragRef.current = { isDragging: false, tileIndex: null }; boardCoordsRef.current = null; fistHoldStartRef.current = null; setTimeElapsed(0); }
+      } else fistHoldStartRef.current = null;
+    }
+
+    // Hand skeleton (camera mode)
+    if (results?.landmarks && gameState !== 'LEADERBOARD') {
+      const du = new DrawingUtils(ctx);
+      for (const lm of results.landmarks) {
+        ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1);
+        du.drawConnectors(lm, HandLandmarker.HAND_CONNECTIONS, { color: '#fff', lineWidth: 3 });
+        du.drawLandmarks(lm, { color: '#fff', radius: 3, lineWidth: 1 });
+        ctx.restore();
+      }
+    }
+
+    requestRef.current = requestAnimationFrame(renderLoop);
+  }, [cameraReady, modelLoaded, gameState, gameMode, currentLevel, gridCols, gridRows, onError]);
+
+  useEffect(() => {
+    requestRef.current = requestAnimationFrame(renderLoop);
+    return () => { if (requestRef.current) cancelAnimationFrame(requestRef.current); };
+  }, [renderLoop]);
+
+  // ─── JSX ───────────────────────────────────────────────────────────────────
+  return (
+    <div className="relative w-full h-full bg-black overflow-hidden rounded-xl">
+      <video ref={videoRef} className="hidden" playsInline muted autoPlay />
+      <canvas ref={canvasRef} className="absolute inset-0 w-full h-full object-cover" />
+
+      {/* ── MODE SELECT ─────────────────────────────────────────────────────── */}
+      {gameState === 'MODE_SELECT' && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-zinc-950">
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-[#2FA4D7]/8 rounded-full blur-3xl animate-pulse" />
+            <div className="absolute bottom-1/4 right-1/4 w-72 h-72 bg-purple-500/8 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }} />
+          </div>
+          <h1 className="text-5xl font-bold tracking-widest text-[#2FA4D7] mb-2 z-10 drop-shadow-lg">LIVE PUZZLE</h1>
+          <p className="text-zinc-500 text-sm mb-10 z-10 tracking-wider">Choose your mode</p>
+          <div className="grid grid-cols-2 gap-5 z-10 w-full max-w-xl px-6">
+            <button
+              onClick={() => { setGameMode('CAMERA'); setGameState('SCANNING'); }}
+              className="group flex flex-col items-center gap-4 p-7 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-[#2FA4D7]/60 hover:bg-zinc-800/80 transition-all duration-300 cursor-pointer shadow-xl"
+            >
+              <div className="w-14 h-14 rounded-full bg-[#2FA4D7]/10 flex items-center justify-center group-hover:bg-[#2FA4D7]/20 transition-colors duration-300">
+                <Camera className="w-7 h-7 text-[#2FA4D7]" />
+              </div>
+              <div className="text-center">
+                <h2 className="text-white font-bold text-lg mb-1">Camera Puzzle</h2>
+                <p className="text-zinc-500 text-xs leading-relaxed">Bingkai adegan dengan tanganmu dann susun puzzle foto!</p>
+              </div>
+            </button>
+            <button
+              onClick={() => { setGameMode('SPELLING'); setGameState('CATEGORY_SELECT'); }}
+              className="group flex flex-col items-center gap-4 p-7 rounded-2xl bg-zinc-900 border border-zinc-800 hover:border-purple-500/60 hover:bg-zinc-800/80 transition-all duration-300 cursor-pointer shadow-xl"
+            >
+              <div className="w-14 h-14 rounded-full bg-purple-500/10 flex items-center justify-center group-hover:bg-purple-500/20 transition-colors duration-300">
+                <BookOpen className="w-7 h-7 text-purple-400" />
+              </div>
+              <div className="text-center">
+                <h2 className="text-white font-bold text-lg mb-1">🔤 Spell It!</h2>
+                <p className="text-zinc-500 text-xs leading-relaxed">Susun huruf acak menjadi kata yang benar!</p>
+              </div>
+            </button>
+          </div>
+          <button
+            onClick={() => { setLbMode('camera'); setGameState('LEADERBOARD'); }}
+            className="mt-8 flex items-center gap-2 text-zinc-600 hover:text-zinc-300 text-sm transition-colors z-10 cursor-pointer"
+          >
+            <ListOrdered className="w-4 h-4" /> Lihat Leaderboard
+          </button>
+        </div>
+      )}
+
+      {/* ── CATEGORY SELECT ──────────────────────────────────────────────────── */}
+      {gameState === 'CATEGORY_SELECT' && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-zinc-950/96 backdrop-blur-sm animate-in fade-in duration-300">
+          <button onClick={() => { setGameMode(null); setGameState('MODE_SELECT'); }} className="absolute top-5 left-5 flex items-center gap-1 text-zinc-400 hover:text-white text-sm cursor-pointer transition-colors pointer-events-auto">
+            <ChevronLeft className="w-4 h-4" /> Kembali
+          </button>
+          <div className="text-4xl mb-2">📖</div>
+          <h2 className="text-2xl font-bold text-white mb-1">Pilih Kategori</h2>
+          <p className="text-zinc-500 text-sm mb-8">Kata-kata dalam Bahasa Indonesia</p>
+          <div className="grid grid-cols-2 gap-4 w-full max-w-md px-6">
+            {Object.entries(WORD_DATABASE).map(([key, cat]) => (
+              <button
+                key={key}
+                onClick={() => selectCategoryAndStart(key)}
+                className="group flex items-center gap-4 p-5 rounded-2xl bg-zinc-800/80 border border-zinc-700 hover:border-purple-500/50 hover:bg-zinc-700/60 transition-all cursor-pointer pointer-events-auto shadow-lg"
+              >
+                <span className="text-3xl">{cat.emoji}</span>
+                <div className="text-left">
+                  <p className="text-white font-bold text-sm">{cat.label}</p>
+                  <p className="text-zinc-500 text-xs">{cat.words.length} kata</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── CAMERA: Timer ───────────────────────────────────────────────────── */}
+      {gameState === 'PLAYING' && gameMode === 'CAMERA' && (
+        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-zinc-900/80 text-white px-4 py-2 rounded-full border border-white/10 shadow-xl backdrop-blur">
+          <Timer className="w-4 h-4 text-[#2FA4D7]" />
+          <span className="font-mono text-lg font-bold tracking-wider">{formatTime(timeElapsed)}</span>
+          <div className="ml-2 pl-2 border-l border-white/20 text-[10px] font-bold text-[#2FA4D7]">LVL {currentLevel}</div>
+        </div>
+      )}
+
+      {/* ── CAMERA: Level selector (scanning) ─────────────────────────────── */}
+      {gameState === 'SCANNING' && gameMode === 'CAMERA' && (
+        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-4 bg-zinc-900/90 text-white px-6 py-3 rounded-full border border-[#2FA4D7]/30 shadow-2xl backdrop-blur-md pointer-events-auto">
+          <button onClick={() => changeLevel(-1)} disabled={currentLevel <= 1} className="p-1 hover:bg-white/10 rounded-full disabled:opacity-30 transition-colors cursor-pointer"><ChevronLeft className="w-6 h-6" /></button>
+          <div className="flex flex-col items-center min-w-[100px]">
+            <span className="text-[10px] font-bold text-[#2FA4D7] uppercase tracking-widest">Difficulty</span>
+            <span className="text-xl font-bold font-mono">LEVEL {currentLevel}</span>
+            <span className="text-[10px] text-zinc-400">{gridCols}x{gridRows} GRID</span>
+          </div>
+          <button onClick={() => changeLevel(1)} disabled={currentLevel >= 5} className="p-1 hover:bg-white/10 rounded-full disabled:opacity-30 transition-colors cursor-pointer"><ChevronRight className="w-6 h-6" /></button>
+        </div>
+      )}
+
+      {/* ── CAMERA: leaderboard button (scanning) ─────────────────────────── */}
+      {gameState === 'SCANNING' && gameMode === 'CAMERA' && (
+        <button onClick={() => { setLbMode('camera'); setGameState('LEADERBOARD'); }} className="absolute top-6 left-6 z-30 flex items-center gap-2 bg-zinc-900/80 text-white px-4 py-2 rounded-full border border-white/10 hover:bg-zinc-800 transition-colors cursor-pointer pointer-events-auto">
+          <ListOrdered className="w-4 h-4 text-[#2FA4D7]" />
+          <span className="text-xs font-bold uppercase">Leaderboard</span>
+        </button>
+      )}
+
+      {/* ── SPELLING: timer ──────────────────────────────────────────────────── */}
+      {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-violet-950/70 text-white px-4 py-2 rounded-full border border-purple-500/30 shadow-xl backdrop-blur pointer-events-none">
+          <Timer className="w-4 h-4 text-purple-400" />
+          <span className="font-mono text-lg font-bold tracking-wider">{formatTime(timeElapsed)}</span>
+        </div>
+      )}
+
+      {/* ── Instructions overlay (top-right) ────────────────────────────────── */}
+      <div className="absolute top-4 right-4 z-20 pointer-events-none">
+        <div className="text-[10px] text-white/70 bg-black/60 p-3 rounded-lg backdrop-blur border border-white/10 text-right shadow-xl max-w-[180px]">
+          {gameState === 'SCANNING' && gameMode === 'CAMERA' && (<>
+            <p className="font-bold text-[#2FA4D7] mb-1">PHASE 1: CAPTURE</p>
+            <p>1. Pilih Level (1-5)</p>
+            <p>2. Bentuk bingkai dengan 2 tangan</p>
+            <p>3. Cubit kedua tangan untuk SNAP</p>
+          </>)}
+          {gameState === 'PLAYING' && gameMode === 'CAMERA' && (<>
+            <p className="font-bold text-[#2FA4D7] mb-1">PHASE 2: SOLVE</p>
+            <p>1. Cubit untuk angkat tile</p>
+            <p>2. Seret untuk tukar posisi</p>
+            <p className="text-[#2FA4D7] mt-2">Angkat 2 tangan untuk Reset</p>
+          </>)}
+          {gameState === 'PLAYING' && gameMode === 'SPELLING' && (<>
+            <p className="font-bold text-purple-400 mb-1">SPELL IT!</p>
+            <p>1. Cubit huruf di bawah</p>
+            <p>2. Seret ke slot katanya</p>
+            <p className="text-purple-400 mt-2">Angkat 2 tangan = acak ulang</p>
+          </>)}
+          {gameState === 'SOLVED' && gameMode === 'CAMERA' && <p className="font-bold text-[#2FA4D7]">PUZZLE SOLVED! 🎉</p>}
+          {gameState === 'SOLVED' && gameMode === 'SPELLING' && <p className="font-bold text-green-400">KATA BENAR! 🎉</p>}
+          {gameState === 'LEADERBOARD' && <p className="font-bold text-[#2FA4D7]">TOP PLAYERS</p>}
+        </div>
+      </div>
+
+      {/* ── CAMERA: SOLVED overlay ───────────────────────────────────────────── */}
+      {gameState === 'SOLVED' && gameMode === 'CAMERA' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black/80 backdrop-blur-md animate-in fade-in duration-500">
+          <Trophy className="w-20 h-20 text-[#2FA4D7] drop-shadow-lg mb-4" />
+          <h2 className="text-3xl font-bold text-white mb-2">LEVEL {currentLevel} COMPLETE!</h2>
+          <div className="flex items-center gap-2 mb-8">
+            <Timer className="w-5 h-5 text-[#2FA4D7]" />
+            <span className="text-2xl font-mono font-bold text-white">{formatTime(timeElapsed)}</span>
+          </div>
+          <div className="flex flex-col items-center gap-4 w-full max-w-xs">
+            <p className="text-zinc-400 text-sm">Masukkan nama untuk leaderboard</p>
+            <div className="flex items-center gap-2 w-full">
+              <div className="relative flex-1">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <input type="text" placeholder="NAMA KAMU" maxLength={10} value={playerName}
+                  onChange={e => setPlayerName(e.target.value)}
+                  className="w-full bg-transparent border-b-2 border-[#2FA4D7] text-center text-xl text-white outline-none py-2 pl-8 font-mono uppercase focus:border-white transition-colors placeholder:text-zinc-700 pointer-events-auto"
+                  onKeyDown={e => e.key === 'Enter' && submitScore()} autoFocus />
+              </div>
+              <button onClick={submitScore} disabled={!playerName.trim() || isSubmitting} className="bg-[#2FA4D7] hover:bg-[#2689b5] disabled:opacity-50 text-black p-2 rounded-full transition-transform hover:scale-105 pointer-events-auto cursor-pointer">
+                {isSubmitting ? <Loader2 size={24} className="animate-spin" /> : <ArrowRight size={24} />}
+              </button>
+            </div>
+          </div>
+          <div className="mt-8">
+            <button onClick={resetGame} className="text-white/50 hover:text-white text-xs underline cursor-pointer pointer-events-auto">Skip & Kembali ke Menu</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── SPELLING: SOLVED overlay ─────────────────────────────────────────── */}
+      {gameState === 'SOLVED' && gameMode === 'SPELLING' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black/85 backdrop-blur-md animate-in fade-in duration-500">
+          <div className="text-7xl mb-3">{currentWordForDisplay?.emoji}</div>
+          <div className="text-green-400 font-bold text-lg mb-1 tracking-wider uppercase">✅ Benar!</div>
+          <div className="text-4xl font-bold font-mono text-white tracking-widest mb-2 px-4 py-2 bg-green-500/10 border border-green-500/30 rounded-xl">
+            {currentWordForDisplay?.word}
+          </div>
+          <div className="flex items-center gap-2 text-purple-400 mb-3">
+            <Timer className="w-4 h-4" />
+            <span className="font-mono text-xl font-bold">{formatTime(timeElapsed)}</span>
+          </div>
+          <p className="text-zinc-400 text-sm max-w-[280px] text-center mb-6 italic">"{currentWordForDisplay?.hint}"</p>
+          <div className="flex flex-col gap-3 w-full max-w-xs px-4">
+            <div className="flex items-center gap-2 w-full">
+              <div className="relative flex-1">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                <input type="text" placeholder="NAMA KAMU" maxLength={10} value={playerName}
+                  onChange={e => setPlayerName(e.target.value)}
+                  className="w-full bg-zinc-800 border border-zinc-700 rounded-lg text-white text-center py-3 pl-9 font-mono uppercase focus:border-purple-400 outline-none transition-colors placeholder:text-zinc-600 pointer-events-auto text-sm"
+                  onKeyDown={e => e.key === 'Enter' && submitScore()} autoFocus />
+              </div>
+              <button onClick={submitScore} disabled={!playerName.trim() || isSubmitting} className="bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white p-3 rounded-lg transition-colors pointer-events-auto cursor-pointer">
+                {isSubmitting ? <Loader2 size={20} className="animate-spin" /> : <ArrowRight size={20} />}
+              </button>
+            </div>
+            <button onClick={nextSpellingWord} className="bg-[#2FA4D7] hover:bg-[#2689b5] text-black font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-lg">
+              <RotateCcw size={16} /> Kata Berikutnya
+            </button>
+            <button onClick={resetGame} className="text-zinc-500 hover:text-white text-xs underline pointer-events-auto cursor-pointer">Kembali ke Menu</button>
+          </div>
+        </div>
+      )}
+
+      {/* ── LEADERBOARD ──────────────────────────────────────────────────────── */}
+      {gameState === 'LEADERBOARD' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
+          <div className="w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <ListOrdered className="w-8 h-8 text-[#2FA4D7]" />
+                <h2 className="text-2xl font-bold text-white tracking-widest">Leaderboard</h2>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10">
+                {isConnected ? (<><Wifi className="w-3 h-3 text-green-400" /><span className="text-[10px] text-green-400 font-mono">LIVE</span></>) : (<><WifiOff className="w-3 h-3 text-red-400" /><span className="text-[10px] text-red-400 font-mono">OFFLINE</span></>)}
+              </div>
+            </div>
+
+            {/* Mode tabs */}
+            <div className="flex gap-2 mb-4">
+              <button onClick={() => setLbMode('camera')} className={`flex-1 py-2 rounded-lg text-[11px] font-bold transition-all ${lbMode === 'camera' ? 'bg-[#2FA4D7] text-black shadow-lg shadow-[#2FA4D7]/20' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}>
+                📷 Kamera
+              </button>
+              <button onClick={() => setLbMode('spelling')} className={`flex-1 py-2 rounded-lg text-[11px] font-bold transition-all ${lbMode === 'spelling' ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}>
+                🔤 Ejaan
+              </button>
+            </div>
+
+            {/* Filter row */}
+            {lbMode === 'camera' ? (
+              <div className="flex justify-center gap-2 mb-4">
+                {[1, 2, 3, 4, 5].map(lvl => (
+                  <button key={lvl} onClick={() => setCurrentLevel(lvl)} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer pointer-events-auto ${currentLevel === lvl ? 'bg-[#2FA4D7] text-black' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}>LVL {lvl}</button>
+                ))}
+              </div>
+            ) : (
+              <div className="flex justify-center gap-1.5 mb-4 flex-wrap">
+                {Object.entries(WORD_DATABASE).map(([key, cat]) => (
+                  <button key={key} onClick={() => setLbCategory(key)} className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer pointer-events-auto ${lbCategory === key ? 'bg-purple-600 text-white' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}>{cat.emoji} {cat.label}</button>
+                ))}
+              </div>
+            )}
+
+            <div className="bg-white/5 rounded-xl border border-white/10 overflow-hidden mb-4 max-h-[38vh] overflow-y-auto custom-scrollbar">
+              {filteredLeaderboard.length === 0 ? (
+                <div className="p-8 text-center text-zinc-500">
+                  {isConnected ? <p>Belum ada catatan.<br />Jadilah yang pertama!</p> : <div className="flex flex-col items-center gap-2"><Loader2 className="w-6 h-6 animate-spin text-[#2FA4D7]" /><span>Menghubungkan...</span></div>}
+                </div>
+              ) : (
+                <div className="divide-y divide-white/5">
+                  <div className="flex items-center justify-between p-4 bg-white/5 text-xs text-zinc-400 font-bold uppercase tracking-wider sticky top-0 backdrop-blur-md">
+                    <span>Rank</span><span>Pemain</span><span>Waktu</span>
+                  </div>
+                  {filteredLeaderboard.map((entry, i) => (
+                    <div key={entry.id || i} className={`flex items-center justify-between p-4 text-sm ${entry.name === playerName ? 'bg-[#2FA4D7]/10' : 'hover:bg-white/5'}`}>
+                      <div className="flex items-center gap-4">
+                        <span className={`font-mono font-bold w-6 ${i === 0 ? 'text-[#2FA4D7] text-lg' : 'text-zinc-500'}`}>#{i + 1}</span>
+                        <span className={`font-bold ${entry.name === playerName ? 'text-[#2FA4D7]' : 'text-white'}`}>{entry.name}</span>
+                      </div>
+                      <span className="font-mono text-[#2FA4D7]">{formatTime(entry.time)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {personalBest !== null && lbMode === 'camera' && (
+              <div className="bg-[#2FA4D7]/10 rounded-xl p-4 mb-4 border border-[#2FA4D7]/20 flex items-center justify-between">
+                <div className="flex items-center gap-3"><Star className="w-5 h-5 text-[#2FA4D7]" fill="currentColor" /><span className="text-sm font-bold text-white">Lvl {currentLevel} Best</span></div>
+                <span className="font-mono font-bold text-xl text-[#2FA4D7]">{formatTime(personalBest)}</span>
+              </div>
+            )}
+
+            <div className="flex justify-center">
+              <button onClick={resetGame} className="bg-[#2FA4D7] hover:bg-[#2689b5] text-black font-bold py-3 px-8 rounded-full flex items-center gap-2 transition-transform hover:scale-105 pointer-events-auto shadow-lg shadow-[#2FA4D7]/20 cursor-pointer">
+                <RotateCcw size={20} /> Kembali ke Menu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── CAMERA: Reset button ─────────────────────────────────────────────── */}
+      {gameState === 'PLAYING' && gameMode === 'CAMERA' && (
+        <button onClick={() => { setGameState('SCANNING'); puzzleTilesRef.current = []; dragRef.current = { isDragging: false, tileIndex: null }; boardCoordsRef.current = null; setTimeElapsed(0); }} className="absolute bottom-6 left-6 z-20 bg-zinc-800/80 hover:bg-zinc-700 text-white p-3 rounded-full border border-white/10 transition-colors pointer-events-auto cursor-pointer" title="Reset">
+          <RotateCcw size={20} />
+        </button>
+      )}
+
+      {/* ── SPELLING: Back button ─────────────────────────────────────────────── */}
+      {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
+        <button
+          onClick={() => setGameState('CATEGORY_SELECT')}
+          className="absolute top-4 left-4 z-30 flex items-center gap-1.5 bg-zinc-900/80 hover:bg-zinc-800 text-white/70 hover:text-white px-3 py-2 rounded-full border border-white/10 text-xs font-bold transition-colors pointer-events-auto cursor-pointer backdrop-blur"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" /> Kategori
+        </button>
+      )}
+
+      {/* ── SPELLING: Reset word button ──────────────────────────────────────── */}
+      {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
+        <button onClick={resetSpellingWord} className="absolute bottom-6 left-6 z-20 bg-violet-900/80 hover:bg-violet-800 text-white px-4 py-2 rounded-full border border-purple-500/30 text-xs font-bold transition-colors pointer-events-auto cursor-pointer">
+          🔀 Acak Ulang
+        </button>
+      )}
+
+      {/* ── SPELLING: Wrong answer notification ──────────────────────────────── */}
+      {wrongAnswer && gameMode === 'SPELLING' && (
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-red-950/95 border border-red-500/60 px-8 py-4 rounded-2xl text-center shadow-2xl shadow-red-900/40 backdrop-blur">
+            <div className="text-3xl mb-1">❌</div>
+            <p className="text-red-300 font-bold text-lg tracking-wider">Belum Tepat!</p>
+            <p className="text-red-400/70 text-xs mt-1">Huruf yang benar ditandai hijau</p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Hand hint ────────────────────────────────────────────────────────── */}
+      {gameState === 'PLAYING' && (
+        <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2 text-white/40 text-xs pointer-events-none">
+          <Hand className="w-4 h-4" />
+          <span>{gameMode === 'SPELLING' ? 'Cubit Jempol+Telunjuk' : 'Index+Thumb Pinch'}</span>
+        </div>
+      )}
+
+      {/* ── Loaders ──────────────────────────────────────────────────────────── */}
+      {!cameraReady && !localError && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 text-white z-50">
+          <Loader2 className="w-10 h-10 animate-spin text-[#2FA4D7] mb-4" />
+          <p className="text-sm tracking-wider uppercase">Initializing Camera...</p>
+        </div>
+      )}
+      {cameraReady && !modelLoaded && !localError && (
+        <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-black/60 backdrop-blur px-3 py-1.5 rounded-full border border-[#2FA4D7]/30">
+          <Loader2 className="w-3 h-3 animate-spin text-[#2FA4D7]" />
+          <span className="text-[10px] uppercase tracking-wide text-[#2FA4D7]">Loading AI...</span>
+        </div>
+      )}
+      {localError && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900/90 text-red-400 z-50 p-4 text-center">
+          <p className="font-bold">Error</p><p className="text-sm">{localError}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── APP ──────────────────────────────────────────────────────────────────────
+export default GestureCamera;
