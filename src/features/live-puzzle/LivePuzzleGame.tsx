@@ -1,11 +1,9 @@
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import { useEffect, useRef, useState, useCallback, useMemo, type FC } from 'react';
 import { FilesetResolver, HandLandmarker, DrawingUtils } from '@mediapipe/tasks-vision';
 import {
   Loader2, RotateCcw, Trophy, Hand, Timer, ListOrdered, ArrowRight,
   User, Star, Wifi, WifiOff, ChevronLeft, ChevronRight, Camera, BookOpen,
 } from 'lucide-react';
-import { LeaderboardOverlay } from './components/LeaderboardOverlay';
-import { ModeSelectionOverlay } from './components/ModeSelectionOverlay';
 
 // ─── GLOBAL CONFIG ────────────────────────────────────────────────────────────
 const PINCH_THRESHOLD = 0.05;
@@ -259,7 +257,7 @@ function renderPuzzleGame(ctx: CanvasRenderingContext2D, img: ImageBitmap | HTML
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
 interface GestureCameraProps { onError: (e: Error) => void; }
 
-const GestureCamera: React.FC<GestureCameraProps> = ({ onError }) => {
+const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
   const [modelLoaded, setModelLoaded] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [gameState, setGameState] = useState<GameState>('MODE_SELECT');
@@ -596,6 +594,7 @@ const GestureCamera: React.FC<GestureCameraProps> = ({ onError }) => {
         for (let i = 0; i < N; i++) if (spellSourceRef.current[i] !== null && overTile(curX, curY, i, sourceY)) { hovSrc = i; break; }
       } else {
         for (let i = 0; i < N; i++) if (overTile(curX, curY, i, targetY)) { hovTgt = i; break; }
+        for (let i = 0; i < N; i++) if (overTile(curX, curY, i, sourceY)) { hovSrc = i; break; }
       }
 
       const allFilledWrong = wrongAnswerRef.current;
@@ -646,10 +645,29 @@ const GestureCamera: React.FC<GestureCameraProps> = ({ onError }) => {
           }
         } else if (!isPinching && sd.isDragging && now - sd.pickupTime > 200) {
           let dropped = false;
-          if (hovTgt >= 0 && spellTargetRef.current[hovTgt] === null) {
-            spellTargetRef.current[hovTgt] = sd.letter;
+
+          if (hovTgt >= 0) {
+            if (spellTargetRef.current[hovTgt] === null) {
+              spellTargetRef.current[hovTgt] = sd.letter;
+              dropped = true;
+            } else if (sd.fromTargetIndex !== null && hovTgt !== sd.fromTargetIndex) {
+              const swappedLetter = spellTargetRef.current[hovTgt];
+              spellTargetRef.current[hovTgt] = sd.letter;
+              spellTargetRef.current[sd.fromTargetIndex] = swappedLetter;
+              dropped = true;
+            } else if (sd.fromSourceIndex !== null && hovTgt !== sd.fromSourceIndex) {
+              const swappedLetter = spellTargetRef.current[hovTgt];
+              spellTargetRef.current[hovTgt] = sd.letter;
+              spellSourceRef.current[sd.fromSourceIndex] = swappedLetter;
+              dropped = true;
+            }
+          }
+
+          if (!dropped && hovSrc >= 0 && spellSourceRef.current[hovSrc] === null) {
+            spellSourceRef.current[hovSrc] = sd.letter;
             dropped = true;
           }
+
           if (!dropped) {
             if (sd.fromSourceIndex !== null) spellSourceRef.current[sd.fromSourceIndex] = sd.letter;
             else if (sd.fromTargetIndex !== null) spellTargetRef.current[sd.fromTargetIndex] = sd.letter;
