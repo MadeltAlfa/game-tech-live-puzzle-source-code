@@ -122,6 +122,27 @@ function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, x: number, 
   if (line.trim()) ctx.fillText(line.trim(), x, ly);
 }
 
+function getSpellingLayout(width: number, height: number, lettersCount: number) {
+  const gap = 10;
+  const tileSize = Math.min(72, (width * 0.88 - (lettersCount - 1) * gap) / lettersCount);
+  const totalWidth = lettersCount * tileSize + (lettersCount - 1) * gap;
+  const startX = (width - totalWidth) / 2;
+
+  return {
+    gap,
+    tileSize,
+    startX,
+    targetY: height * 0.41,
+    sourceY: height * 0.67,
+    hintBox: {
+      x: width * 0.07,
+      y: height * 0.075,
+      w: width * 0.86,
+      h: height * 0.24,
+    },
+  };
+}
+
 // ─── CANVAS DRAWING HELPERS ───────────────────────────────────────────────────
 function drawRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
@@ -545,15 +566,9 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
 
       const wd = currentWordRef.current;
       const N = wd.word.length;
-      const gap = 10;
-      const tileSize = Math.min(72, (W * 0.88 - (N - 1) * gap) / N);
-      const totalW = N * tileSize + (N - 1) * gap;
-      const sX = (W - totalW) / 2;
-      const targetY = H * 0.40;
-      const sourceY = H * 0.64;
+      const { gap, tileSize, startX: sX, targetY, sourceY, hintBox: hBox } = getSpellingLayout(W, H, N);
 
       // ── Hint box ─────────────────────────────────────────────────────────
-      const hBox = { x: W * 0.08, y: H * 0.08, w: W * 0.84, h: H * 0.22 };
       ctx.fillStyle = 'rgba(10,20,40,0.88)';
       drawRoundRect(ctx, hBox.x, hBox.y, hBox.w, hBox.h, 14);
       ctx.fill();
@@ -1185,16 +1200,16 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
       {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
         <button
           onClick={() => setGameState('CATEGORY_SELECT')}
-          className="absolute top-4 left-4 z-30 flex items-center gap-1.5 bg-zinc-900/80 hover:bg-zinc-800 text-white/70 hover:text-white px-3 py-2 rounded-full border border-white/10 text-xs font-bold transition-colors pointer-events-auto cursor-pointer backdrop-blur"
+          className="absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-4 py-2 text-xs font-black text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.5)] transition-colors hover:bg-white pointer-events-auto cursor-pointer backdrop-blur"
         >
-          <ChevronLeft className="w-3.5 h-3.5" /> Kategori
+          <ChevronLeft className="w-3.5 h-3.5" /> Pilih Kategori
         </button>
       )}
 
       {/* ── SPELLING: Reset word button ──────────────────────────────────────── */}
       {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
         <button onClick={resetSpellingWord} className="absolute bottom-6 left-6 z-20 rounded-full border-4 border-[#d7befd] bg-[#fff8ff]/95 px-4 py-2 text-xs font-black text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.45)] transition-colors hover:bg-white pointer-events-auto cursor-pointer">
-          🔀 Acak Ulang
+          Acak Ulang
         </button>
       )}
 
@@ -1202,7 +1217,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
       {wrongAnswer && gameMode === 'SPELLING' && (
         <div className="absolute top-1/2 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in zoom-in-95 duration-200">
           <div className="rounded-[1.75rem] border-4 border-[#ffb4b4] bg-[#fff5f5]/95 px-8 py-5 text-center shadow-[0_14px_0_rgba(255,180,180,0.45)] backdrop-blur">
-            <div className="text-3xl mb-1">❌</div>
+            <div className="mb-2 text-sm font-black uppercase tracking-[0.3em] text-[#d65f5f]">Oops</div>
             <p className="text-lg font-black tracking-wide text-[#d65f5f]">Masih belum pas</p>
             <p className="mt-1 text-xs font-bold text-[#b97a7a]">Huruf yang benar akan terlihat hijau ya.</p>
           </div>
