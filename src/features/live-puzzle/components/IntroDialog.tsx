@@ -11,6 +11,27 @@ const DIALOGS = [
   'Sebelum mulai, siapa nama kamu?',
 ];
 
+function getIntroCharacter(dialogIndex: number, hasWelcomeCard: boolean) {
+  if (hasWelcomeCard) {
+    return {
+      src: '/dialog/karakter_laki_laki_berjalan.png',
+      alt: 'Karakter laki-laki siap memulai petualangan',
+    };
+  }
+
+  if (dialogIndex >= DIALOGS.length - 1) {
+    return {
+      src: '/dialog/karakter_laki_laki_bersemangat_ayo.png',
+      alt: 'Karakter laki-laki mengajak bermain',
+    };
+  }
+
+  return {
+    src: '/dialog/karakter_laki_laki_memberikan_instruksi.png',
+    alt: 'Karakter laki-laki sedang memberi instruksi',
+  };
+}
+
 export function IntroDialog({ defaultName = '', onStart }: IntroDialogProps) {
   const [dialogIndex, setDialogIndex] = useState(0);
   const [typedText, setTypedText] = useState('');
@@ -50,6 +71,7 @@ export function IntroDialog({ defaultName = '', onStart }: IntroDialogProps) {
   const isLastDialog = dialogIndex === DIALOGS.length - 1;
   const canShowNext = !isTyping && !isLastDialog;
   const canShowForm = !isTyping && isLastDialog;
+  const introCharacter = getIntroCharacter(dialogIndex, welcomeName !== null);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,8 +96,8 @@ export function IntroDialog({ defaultName = '', onStart }: IntroDialogProps) {
         <div className="relative z-10 flex min-h-full w-[34%] items-end justify-center self-stretch max-md:w-[70%] max-md:min-h-0">
           <div className="absolute bottom-4 h-7 w-[72%] rounded-[999px] bg-[rgba(101,74,42,0.18)] blur-md" />
           <img
-            src="/dialog/karakter_sedang_berbicara.png"
-            alt="Karakter ramah sedang berbicara"
+            src={introCharacter.src}
+            alt={introCharacter.alt}
             className="relative z-10 w-full max-w-[280px] animate-[bounce_2.6s_ease-in-out_infinite] select-none object-contain"
             draggable={false}
           />

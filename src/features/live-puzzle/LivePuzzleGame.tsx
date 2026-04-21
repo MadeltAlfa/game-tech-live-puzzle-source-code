@@ -150,6 +150,26 @@ function getWordVisual(word: WordData) {
   };
 }
 
+function getLeaderboardCharacter(isChampion: boolean) {
+  if (isChampion) {
+    return {
+      src: '/dialog/karakter_perempuan_membawa_piala.png',
+      alt: 'Karakter membawa piala karena jadi juara',
+      title: 'Hebat! Kamu sedang di puncak papan bintang!',
+      subtitle: 'Pialanya dibawa khusus untuk juara nomor satu.',
+      accentClassName: 'border-[#ffd27a] bg-[linear-gradient(180deg,#fff8d7,#ffeeb0)] text-[#9a6a18]',
+    };
+  }
+
+  return {
+    src: '/dialog/karakter_laki_laki_bersemangat_ayo.png',
+    alt: 'Karakter menyemangati untuk mencoba lagi',
+    title: 'Ayo lanjut bermain, bintang hebat!',
+    subtitle: 'Skormu sudah tercatat. Yuk coba lagi untuk naik ke urutan teratas.',
+    accentClassName: 'border-[#ffd8a8] bg-[linear-gradient(180deg,#fff9ef,#fff0d7)] text-[#8a5b42]',
+  };
+}
+
 function getSpellingLayout(width: number, height: number, lettersCount: number) {
   const gap = 10;
   const tileSize = Math.min(72, (width * 0.88 - (lettersCount - 1) * gap) / lettersCount);
@@ -400,6 +420,12 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       .filter(e => e.mode === 'spelling' && e.category === lbCategory)
       .sort((a, b) => a.time - b.time).slice(0, 50);
   }, [allLeaderboard, lbMode, lbCategory, currentLevel]);
+  const currentPlayerIsTopRank = useMemo(() => {
+    const topEntry = filteredLeaderboard[0];
+    if (!topEntry || !playerName.trim()) return false;
+    return topEntry.name.trim().toUpperCase() === playerName.trim().toUpperCase();
+  }, [filteredLeaderboard, playerName]);
+  const leaderboardCharacter = getLeaderboardCharacter(currentPlayerIsTopRank);
 
   // ─── Local prefs ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -1229,6 +1255,21 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       {gameState === 'LEADERBOARD' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-[linear-gradient(180deg,rgba(255,248,213,0.92),rgba(245,237,255,0.95))] backdrop-blur-xl animate-in fade-in duration-300 text-[#7b553f]">
           <div className="w-full max-w-md p-6">
+            <div className={`mb-4 flex items-center gap-4 rounded-[1.75rem] border-4 p-4 shadow-[0_12px_0_rgba(255,216,168,0.35)] ${leaderboardCharacter.accentClassName}`}>
+              <div className="flex h-24 w-24 shrink-0 items-end justify-center overflow-hidden rounded-[1.5rem] bg-white/70 p-2 shadow-[0_8px_20px_rgba(134,90,49,0.12)]">
+                <img
+                  src={leaderboardCharacter.src}
+                  alt={leaderboardCharacter.alt}
+                  className="h-full w-full object-contain"
+                  draggable={false}
+                />
+              </div>
+              <div>
+                <p className="text-base font-black">{leaderboardCharacter.title}</p>
+                <p className="mt-1 text-xs font-bold opacity-80">{leaderboardCharacter.subtitle}</p>
+              </div>
+            </div>
+
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white/80 shadow-[0_8px_20px_rgba(255,159,104,0.2)]">
@@ -1269,7 +1310,10 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
               </div>
             )}
 
-            <div className="mb-4 max-h-[38vh] overflow-y-auto overflow-hidden rounded-[1.5rem] border-4 border-[#ffe0b8] bg-white/85 shadow-[0_14px_0_rgba(255,216,168,0.45)] custom-scrollbar">
+            <div
+              className="mb-4 max-h-[38vh] overflow-x-hidden overflow-y-auto rounded-[1.5rem] border-4 border-[#ffe0b8] bg-white/85 shadow-[0_14px_0_rgba(255,216,168,0.45)] custom-scrollbar pointer-events-auto"
+              style={{ touchAction: 'pan-y', WebkitOverflowScrolling: 'touch' }}
+            >
               {filteredLeaderboard.length === 0 ? (
                 <div className="p-8 text-center text-[#a57a60]">
                   {isConnected ? <p className="font-bold">Belum ada catatan waktu.<br />Ayo jadi bintang pertama!</p> : <div className="flex flex-col items-center gap-2"><Loader2 className="w-6 h-6 animate-spin text-[#2FA4D7]" /><span className="font-bold">Menghubungkan ke papan bintang...</span></div>}
