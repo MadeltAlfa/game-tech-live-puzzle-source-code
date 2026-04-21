@@ -56,16 +56,8 @@ export default function LivePuzzleApp() {
       <div className="pointer-events-none absolute left-10 top-10 h-24 w-24 rounded-full bg-white/45 blur-2xl" />
       <div className="pointer-events-none absolute bottom-10 right-14 h-28 w-28 rounded-full bg-[#ffd59c]/70 blur-2xl" />
       <div className="relative h-[88vh] w-[96vw] overflow-hidden rounded-[2rem] border-4 border-[#f4b56a] bg-[#fff8ea] shadow-[0_24px_60px_rgba(134,90,49,0.22)]">
-        {hasStarted && (
-          <button
-            onClick={handleRestartGame}
-            className="absolute right-4 top-4 z-50 rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-4 py-2 text-xs font-black text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.45)] transition-colors hover:bg-white"
-          >
-            Restart Game
-          </button>
-        )}
         {!hasStarted && <IntroDialog defaultName={savedName} onStart={handleStart} />}
-        {hasStarted && <LivePuzzleGame onError={setError} />}
+        {hasStarted && <LivePuzzleGame onError={setError} onRestartGame={handleRestartGame} />}
       </div>
     </div>
   );

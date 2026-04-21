@@ -328,9 +328,12 @@ function renderPuzzleGame(ctx: CanvasRenderingContext2D, img: ImageBitmap | HTML
 }
 
 // ─── COMPONENT ────────────────────────────────────────────────────────────────
-interface GestureCameraProps { onError: (e: Error) => void; }
+interface GestureCameraProps {
+  onError: (e: Error) => void;
+  onRestartGame: () => void;
+}
 
-const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
+const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
   const [modelLoaded, setModelLoaded] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [gameState, setGameState] = useState<GameState>('MODE_SELECT');
@@ -384,6 +387,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
   const wordsUsedRef = useRef<string[]>([]);
   const wordImageCacheRef = useRef<Record<string, HTMLImageElement>>({});
   const wordImageLoadingRef = useRef<Record<string, boolean>>({});
+  const solvedSubmissionRef = useRef(false);
 
   // ─── Filtered leaderboard ───────────────────────────────────────────────────
   const filteredLeaderboard = useMemo(() => {
@@ -547,10 +551,11 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
     spellDragRef.current = { isDragging: false, letter: null, fromSourceIndex: null, fromTargetIndex: null, pickupTime: 0 };
     currentWordRef.current = null;
     wordsUsedRef.current = [];
+    solvedSubmissionRef.current = false;
     setCurrentWordForDisplay(null);
   };
 
-  const submitScore = async () => {
+  const submitScore = useCallback(async () => {
     if (!playerName.trim() || isSubmitting) return;
     setIsSubmitting(true);
     const cleanName = playerName.trim().toUpperCase();
@@ -568,9 +573,23 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
         if (gameMode === 'SPELLING') setLbCategory(currentCategoryRef.current);
         setGameState('LEADERBOARD');
       } else throw new Error();
-    } catch { alert('Could not save score.'); }
+    } catch {
+      alert('Skor belum berhasil disimpan.');
+    }
     finally { setIsSubmitting(false); }
-  };
+  }, [playerName, isSubmitting, gameMode, personalBest, timeElapsed, currentLevel, currentCategoryRef, setLbMode, setLbCategory]);
+
+  useEffect(() => {
+    if (gameState !== 'SOLVED') {
+      solvedSubmissionRef.current = false;
+      return;
+    }
+    if (solvedSubmissionRef.current) return;
+    if (!playerName.trim()) return;
+
+    solvedSubmissionRef.current = true;
+    void submitScore();
+  }, [gameState, playerName, submitScore]);
 
   const formatTime = (ms: number) => {
     const s = Math.floor(ms / 1000);
@@ -996,6 +1015,12 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
             <div className="absolute right-[14%] top-[16%] h-16 w-28 rounded-full bg-white/65" />
             <div className="absolute left-[8%] bottom-[14%] h-20 w-32 rounded-full bg-[#ffd7b3]/55 blur-xl" />
           </div>
+          <button
+            onClick={onRestartGame}
+            className="absolute right-5 top-5 z-20 rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-4 py-2 text-xs font-black text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.45)] transition-colors hover:bg-white cursor-pointer pointer-events-auto"
+          >
+            Restart Game
+          </button>
           <div className="relative z-10 max-w-3xl text-center">
             <div className="mx-auto mb-4 inline-flex rounded-full bg-white/70 px-5 py-2 text-sm font-extrabold text-[#f07b3f] shadow-[0_8px_20px_rgba(240,123,63,0.18)]">
               Pilih permainan favoritmu
@@ -1146,28 +1171,20 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
       {gameState === 'SOLVED' && gameMode === 'CAMERA' && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[linear-gradient(180deg,rgba(255,248,213,0.92),rgba(255,236,210,0.95))] backdrop-blur-md animate-in fade-in duration-500 text-[#7b553f]">
           <Trophy className="w-20 h-20 text-[#ff9f68] drop-shadow-lg mb-4" />
-          <h2 className="text-3xl font-black text-[#ff8b52] mb-2">Hebat! Level {currentLevel} selesai</h2>
-          <div className="flex items-center gap-2 mb-8">
+          <h2 className="text-3xl font-black text-[#ff8b52] mb-2">Hebat, {playerName || 'Pemain'}!</h2>
+          <p className="mb-3 text-sm font-bold text-[#8a5b42]">Level {currentLevel} berhasil diselesaikan.</p>
+          <div className="flex items-center gap-2 mb-5">
             <Timer className="w-5 h-5 text-[#2FA4D7]" />
             <span className="text-2xl font-mono font-black text-[#2c7ea5]">{formatTime(timeElapsed)}</span>
           </div>
-          <div className="flex flex-col items-center gap-4 w-full max-w-xs">
-            <p className="text-sm font-bold text-[#8a5b42]">Tulis nama kamu untuk papan bintang</p>
-            <div className="flex items-center gap-2 w-full">
-              <div className="relative flex-1">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a57a60]" />
-                <input type="text" placeholder="NAMA KAMU" maxLength={10} value={playerName}
-                  onChange={e => setPlayerName(e.target.value)}
-                  className="w-full rounded-[1rem] border-4 border-[#ffd8a8] bg-white/90 py-3 pl-8 text-center text-xl font-mono font-black uppercase text-[#7b553f] outline-none transition-colors placeholder:text-[#c8a690] focus:border-[#8ed7ff] pointer-events-auto"
-                  onKeyDown={e => e.key === 'Enter' && submitScore()} autoFocus />
-              </div>
-              <button onClick={submitScore} disabled={!playerName.trim() || isSubmitting} className="rounded-full bg-[#79c978] p-3 text-white shadow-[0_8px_0_rgba(78,169,88,0.35)] transition-transform hover:scale-105 hover:bg-[#69bc68] disabled:opacity-50 pointer-events-auto cursor-pointer">
-                {isSubmitting ? <Loader2 size={24} className="animate-spin" /> : <ArrowRight size={24} />}
-              </button>
+          <div className="flex flex-col items-center gap-3 w-full max-w-xs">
+            <div className="flex items-center gap-2 rounded-full border-4 border-[#d7befd] bg-white/85 px-4 py-2 text-sm font-black text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.35)]">
+              <Loader2 size={18} className={`text-[#9a65e5] ${isSubmitting ? 'animate-spin' : ''}`} />
+              <span>{isSubmitting ? 'Menyimpan ke papan bintang...' : 'Skor tersimpan, membuka papan bintang...'}</span>
             </div>
-          </div>
-          <div className="mt-8">
-            <button onClick={resetGame} className="text-xs font-bold text-[#a57a60] underline cursor-pointer pointer-events-auto">Nanti saja, kembali ke menu</button>
+            <button onClick={resetGame} className="rounded-full bg-[#ff9f68] px-6 py-3 font-black text-white shadow-[0_10px_0_rgba(240,123,63,0.35)] transition-transform hover:scale-[1.02] hover:bg-[#ff8e50] pointer-events-auto cursor-pointer">
+              Kembali ke Menu
+            </button>
           </div>
         </div>
       )}
@@ -1190,28 +1207,20 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
           <div className="text-4xl font-black font-mono text-[#8754cf] tracking-widest mb-2 px-4 py-2 bg-white/75 border-4 border-[#d7befd] rounded-[1.25rem]">
             {currentWordForDisplay?.word}
           </div>
+          <p className="mb-2 text-sm font-bold text-[#8a79a0]">Hebat, {playerName || 'Pemain'}!</p>
           <div className="flex items-center gap-2 text-[#9a65e5] mb-3">
             <Timer className="w-4 h-4" />
             <span className="font-mono text-xl font-black">{formatTime(timeElapsed)}</span>
           </div>
           <p className="text-sm max-w-[280px] text-center mb-6 font-bold italic text-[#8a79a0]">"{currentWordForDisplay?.hint}"</p>
           <div className="flex flex-col gap-3 w-full max-w-xs px-4">
-            <div className="flex items-center gap-2 w-full">
-              <div className="relative flex-1">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#a57a60]" />
-                <input type="text" placeholder="NAMA KAMU" maxLength={10} value={playerName}
-                  onChange={e => setPlayerName(e.target.value)}
-                  className="w-full rounded-[1rem] border-4 border-[#d7befd] bg-white/90 py-3 pl-9 text-center font-mono text-sm font-black uppercase text-[#6c5e7b] outline-none transition-colors placeholder:text-[#c1b3d8] focus:border-[#9a65e5] pointer-events-auto"
-                  onKeyDown={e => e.key === 'Enter' && submitScore()} autoFocus />
-              </div>
-              <button onClick={submitScore} disabled={!playerName.trim() || isSubmitting} className="rounded-[1rem] bg-[#79c978] p-3 text-white shadow-[0_8px_0_rgba(78,169,88,0.35)] transition-colors hover:bg-[#69bc68] disabled:opacity-50 pointer-events-auto cursor-pointer">
-                {isSubmitting ? <Loader2 size={20} className="animate-spin" /> : <ArrowRight size={20} />}
-              </button>
+            <div className="flex items-center justify-center gap-2 rounded-full border-4 border-[#d7befd] bg-white/85 px-4 py-2 text-sm font-black text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.35)]">
+              <Loader2 size={18} className={`text-[#9a65e5] ${isSubmitting ? 'animate-spin' : ''}`} />
+              <span>{isSubmitting ? 'Menyimpan ke papan bintang...' : 'Skor tersimpan, membuka papan bintang...'}</span>
             </div>
-            <button onClick={nextSpellingWord} className="bg-[#ff9f68] hover:bg-[#ff8e50] text-white font-black py-3 rounded-[1.25rem] flex items-center justify-center gap-2 transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-[0_10px_0_rgba(240,123,63,0.35)]">
-              <RotateCcw size={16} /> Kata Berikutnya
+            <button onClick={resetGame} className="bg-[#ff9f68] hover:bg-[#ff8e50] text-white font-black py-3 rounded-[1.25rem] transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-[0_10px_0_rgba(240,123,63,0.35)]">
+              Kembali ke Menu
             </button>
-            <button onClick={resetGame} className="text-xs font-bold text-[#8a79a0] underline pointer-events-auto cursor-pointer">Kembali ke Menu</button>
           </div>
         </div>
       )}
