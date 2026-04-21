@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-labelledby="title desc">
+  <title id="title">Gambar gajah</title>
+  <desc id="desc">Ilustrasi kepala gajah sederhana untuk anak-anak.</desc>
+  <rect width="220" height="220" rx="40" fill="#FFF8EF"/>
+  <circle cx="110" cy="108" r="50" fill="#B8C1CC"/>
+  <ellipse cx="62" cy="106" rx="26" ry="34" fill="#B8C1CC"/>
+  <ellipse cx="158" cy="106" rx="26" ry="34" fill="#B8C1CC"/>
+  <rect x="92" y="120" width="36" height="54" rx="18" fill="#A5AFBB"/>
+  <circle cx="92" cy="108" r="5" fill="#4D5B6A"/>
+  <circle cx="128" cy="108" r="5" fill="#4D5B6A"/>
+  <path d="M98 176c8 8 16 8 24 0" fill="none" stroke="#7B553F" stroke-linecap="round" stroke-width="5"/>
+</svg>

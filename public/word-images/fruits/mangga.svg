@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-labelledby="title desc">
+  <title id="title">Gambar mangga</title>
+  <desc id="desc">Ilustrasi mangga kuning-oranye sederhana untuk anak-anak.</desc>
+  <rect width="220" height="220" rx="40" fill="#FFF8EF"/>
+  <path d="M117 55c18 0 39 11 49 31 13 26 4 65-23 89-24 22-62 22-82 1-23-25-18-68 9-96 14-15 31-25 47-25z" fill="#FFB84D"/>
+  <path d="M133 58c12-10 28-12 43-3-17 3-29 10-38 23" fill="#69BE66"/>
+  <path d="M126 62c-2-11 3-22 13-30" fill="none" stroke="#7B553F" stroke-linecap="round" stroke-width="7"/>
+  <ellipse cx="92" cy="95" rx="23" ry="14" fill="#FFE09A" opacity=".45"/>
+</svg>

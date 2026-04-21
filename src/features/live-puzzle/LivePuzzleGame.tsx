@@ -13,8 +13,20 @@ const RESET_DWELL_MS = 1500;
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 type GameMode = 'CAMERA' | 'SPELLING';
 type GameState = 'MODE_SELECT' | 'SCANNING' | 'CATEGORY_SELECT' | 'PLAYING' | 'SOLVED' | 'LEADERBOARD';
-type WordData = { word: string; hint: string; emoji: string };
-type CategoryInfo = { label: string; emoji: string; words: WordData[] };
+type WordData = {
+  word: string;
+  hint: string;
+  emoji?: string;
+  imageSrc?: string;
+  imageAlt?: string;
+};
+type CategoryInfo = {
+  label: string;
+  emoji?: string;
+  iconSrc?: string;
+  iconAlt?: string;
+  words: WordData[];
+};
 type SpellDrag = {
   isDragging: boolean; letter: string | null;
   fromSourceIndex: number | null; fromTargetIndex: number | null;
@@ -28,71 +40,71 @@ type LeaderboardEntry = {
 // ─── WORD DATABASE ────────────────────────────────────────────────────────────
 const WORD_DATABASE: Record<string, CategoryInfo> = {
   animals: {
-    label: 'Hewan', emoji: '🐾',
+    label: 'Hewan', emoji: '🐾', iconSrc: '/category-icons/animals.svg', iconAlt: 'Ikon hewan',
     words: [
-      { word: 'KUCING', hint: 'Hewan peliharaan yang suka mengeong', emoji: '🐱' },
-      { word: 'ANJING', hint: 'Sahabat setia manusia yang suka menggonggong', emoji: '🐶' },
-      { word: 'GAJAH', hint: 'Hewan darat terbesar dengan belalai panjang', emoji: '🐘' },
-      { word: 'HARIMAU', hint: 'Kucing besar bergaris oranye dan hitam', emoji: '🐯' },
-      { word: 'KELINCI', hint: 'Hewan berbulu dengan telinga sangat panjang', emoji: '🐰' },
-      { word: 'BURUNG', hint: 'Hewan bersayap yang bisa terbang di langit', emoji: '🐦' },
-      { word: 'KUDA', hint: 'Hewan yang digunakan untuk menunggang', emoji: '🐴' },
-      { word: 'SAPI', hint: 'Hewan sumber susu yang sering kita minum', emoji: '🐄' },
-      { word: 'KAMBING', hint: 'Hewan ternak yang suka memakan dedaunan', emoji: '🐐' },
-      { word: 'BEBEK', hint: 'Unggas yang bisa berenang dan berbunyi kwek-kwek', emoji: '🦆' },
-      { word: 'ULAR', hint: 'Reptil yang tidak berkaki dan melata di tanah', emoji: '🐍' },
-      { word: 'KATAK', hint: 'Amfibi yang suka melompat dan hidup di dua alam', emoji: '🐸' },
-      { word: 'KANGURU', hint: 'Hewan berkantong dari Australia yang melompat jauh', emoji: '🦘' },
+      { word: 'KUCING', hint: 'Hewan peliharaan yang suka mengeong', emoji: '🐱', imageSrc: '/word-images/animals/kucing.svg', imageAlt: 'Gambar kucing' },
+      { word: 'ANJING', hint: 'Sahabat setia manusia yang suka menggonggong', emoji: '🐶', imageSrc: '/word-images/animals/anjing.svg', imageAlt: 'Gambar anjing' },
+      { word: 'GAJAH', hint: 'Hewan darat terbesar dengan belalai panjang', emoji: '🐘', imageSrc: '/word-images/animals/gajah.svg', imageAlt: 'Gambar gajah' },
+      { word: 'HARIMAU', hint: 'Kucing besar bergaris oranye dan hitam', emoji: '🐯', imageSrc: '/word-images/animals/harimau.svg', imageAlt: 'Gambar harimau' },
+      { word: 'KELINCI', hint: 'Hewan berbulu dengan telinga sangat panjang', emoji: '🐰', imageSrc: '/word-images/animals/kelinci.svg', imageAlt: 'Gambar kelinci' },
+      { word: 'BURUNG', hint: 'Hewan bersayap yang bisa terbang di langit', emoji: '🐦', imageSrc: '/word-images/animals/burung.svg', imageAlt: 'Gambar burung' },
+      { word: 'KUDA', hint: 'Hewan yang digunakan untuk menunggang', emoji: '🐴', imageSrc: '/word-images/animals/kuda.svg', imageAlt: 'Gambar kuda' },
+      { word: 'SAPI', hint: 'Hewan sumber susu yang sering kita minum', emoji: '🐄', imageSrc: '/word-images/animals/sapi.svg', imageAlt: 'Gambar sapi' },
+      { word: 'KAMBING', hint: 'Hewan ternak yang suka memakan dedaunan', emoji: '🐐', imageSrc: '/word-images/animals/kambing.svg', imageAlt: 'Gambar kambing' },
+      { word: 'BEBEK', hint: 'Unggas yang bisa berenang dan berbunyi kwek-kwek', emoji: '🦆', imageSrc: '/word-images/animals/bebek.svg', imageAlt: 'Gambar bebek' },
+      { word: 'ULAR', hint: 'Reptil yang tidak berkaki dan melata di tanah', emoji: '🐍', imageSrc: '/word-images/animals/ular.svg', imageAlt: 'Gambar ular' },
+      { word: 'KATAK', hint: 'Amfibi yang suka melompat dan hidup di dua alam', emoji: '🐸', imageSrc: '/word-images/animals/katak.svg', imageAlt: 'Gambar katak' },
+      { word: 'KANGURU', hint: 'Hewan berkantong dari Australia yang melompat jauh', emoji: '🦘', imageSrc: '/word-images/animals/kanguru.svg', imageAlt: 'Gambar kanguru' },
     ],
   },
   fruits: {
-    label: 'Buah-buahan', emoji: '🍎',
+    label: 'Buah-buahan', emoji: '🍎', iconSrc: '/category-icons/fruits.svg', iconAlt: 'Ikon buah-buahan',
     words: [
-      { word: 'APEL', hint: 'Buah berwarna merah atau hijau yang renyah', emoji: '🍎' },
-      { word: 'MANGGA', hint: 'Buah tropis berwarna kuning dengan rasa manis', emoji: '🥭' },
-      { word: 'PISANG', hint: 'Buah berwarna kuning yang disukai monyet', emoji: '🍌' },
-      { word: 'JERUK', hint: 'Buah oranye yang kaya vitamin C', emoji: '🍊' },
-      { word: 'ANGGUR', hint: 'Buah kecil yang tumbuh bergerombol dalam satu tangkai', emoji: '🍇' },
-      { word: 'SEMANGKA', hint: 'Buah besar berisi merah dengan kulit hijau', emoji: '🍉' },
-      { word: 'NANAS', hint: 'Buah berduri di luar dan sangat manis di dalam', emoji: '🍍' },
-      { word: 'MELON', hint: 'Buah besar berwarna hijau dengan daging kuning', emoji: '🍈' },
-      { word: 'PEPAYA', hint: 'Buah tropis berwarna oranye yang kaya vitamin', emoji: '🫐' },
-      { word: 'ALPUKAT', hint: 'Buah hijau dengan daging lembut untuk jus', emoji: '🥑' },
-      { word: 'DURIAN', hint: 'Raja buah berduri dengan aroma kuat khas Indonesia', emoji: '🌵' },
-      { word: 'STROBERI', hint: 'Buah merah kecil berbentuk hati dengan rasa segar', emoji: '🍓' },
-    ],
+      { word: 'APEL', hint: 'Buah berwarna merah atau hijau yang renyah', emoji: '🍎', imageSrc: '/word-images/fruits/apel.svg', imageAlt: 'Gambar apel' },
+      { word: 'MANGGA', hint: 'Buah tropis berwarna kuning dengan rasa manis', emoji: '🥭', imageSrc: '/word-images/fruits/mangga.svg', imageAlt: 'Gambar mangga' },
+      { word: 'PISANG', hint: 'Buah berwarna kuning yang disukai monyet', emoji: '🍌', imageSrc: '/word-images/fruits/pisang.svg', imageAlt: 'Gambar pisang' },
+      { word: 'JERUK', hint: 'Buah oranye yang kaya vitamin C', emoji: '🍊', imageSrc: '/word-images/fruits/jeruk.svg', imageAlt: 'Gambar jeruk' },
+      { word: 'ANGGUR', hint: 'Buah kecil yang tumbuh bergerombol dalam satu tangkai', emoji: '🍇', imageSrc: '/word-images/fruits/anggur.svg', imageAlt: 'Gambar anggur' },
+      { word: 'SEMANGKA', hint: 'Buah besar berisi merah dengan kulit hijau', emoji: '🍉', imageSrc: '/word-images/fruits/semangka.svg', imageAlt: 'Gambar semangka' },
+      { word: 'NANAS', hint: 'Buah berduri di luar dan sangat manis di dalam', emoji: '🍍', imageSrc: '/word-images/fruits/nanas.svg', imageAlt: 'Gambar nanas' },
+      { word: 'MELON', hint: 'Buah besar berwarna hijau dengan daging kuning', emoji: '🍈', imageSrc: '/word-images/fruits/melon.svg', imageAlt: 'Gambar melon' },
+      { word: 'PEPAYA', hint: 'Buah tropis berwarna oranye yang kaya vitamin', emoji: '🫐', imageSrc: '/word-images/fruits/pepaya.svg', imageAlt: 'Gambar pepaya' },
+      { word: 'ALPUKAT', hint: 'Buah hijau dengan daging lembut untuk jus', emoji: '🥑', imageSrc: '/word-images/fruits/alpukat.svg', imageAlt: 'Gambar alpukat' },
+      { word: 'DURIAN', hint: 'Raja buah berduri dengan aroma kuat khas Indonesia', emoji: '🌵', imageSrc: '/word-images/fruits/durian.svg', imageAlt: 'Gambar durian' },
+      { word: 'STROBERI', hint: 'Buah merah kecil berbentuk hati dengan rasa segar', emoji: '🍓', imageSrc: '/word-images/fruits/stroberi.svg', imageAlt: 'Gambar stroberi' },
+  ],
   },
   colors: {
-    label: 'Warna', emoji: '🎨',
+    label: 'Warna', emoji: '🎨', iconSrc: '/category-icons/colors.svg', iconAlt: 'Ikon warna',
     words: [
-      { word: 'MERAH', hint: 'Warna seperti darah dan tomat yang matang', emoji: '🔴' },
-      { word: 'BIRU', hint: 'Warna seperti langit siang hari dan lautan dalam', emoji: '🔵' },
-      { word: 'HIJAU', hint: 'Warna seperti daun segar dan rumput di taman', emoji: '🟢' },
-      { word: 'KUNING', hint: 'Warna seperti matahari dan pisang yang matang', emoji: '🟡' },
-      { word: 'UNGU', hint: 'Campuran warna merah dan biru yang cantik', emoji: '🟣' },
-      { word: 'ORANYE', hint: 'Warna seperti jeruk dan matahari terbenam', emoji: '🟠' },
-      { word: 'HITAM', hint: 'Warna yang menyerap semua cahaya', emoji: '⚫' },
-      { word: 'PUTIH', hint: 'Warna yang memantulkan semua cahaya', emoji: '⚪' },
-      { word: 'COKLAT', hint: 'Warna seperti tanah dan batang kayu yang hangat', emoji: '🟤' },
-      { word: 'PERAK', hint: 'Warna mengkilap seperti logam mulia berwarna abu', emoji: '🩶' },
-      { word: 'KREM', hint: 'Warna putih kekuningan seperti kopi susu lembut', emoji: '🌾' },
+      { word: 'MERAH', hint: 'Warna seperti darah dan tomat yang matang', emoji: '🔴', imageSrc: '/word-images/colors/merah.svg', imageAlt: 'Warna merah' },
+      { word: 'BIRU', hint: 'Warna seperti langit siang hari dan lautan dalam', emoji: '🔵', imageSrc: '/word-images/colors/biru.svg', imageAlt: 'Warna biru' },
+      { word: 'HIJAU', hint: 'Warna seperti daun segar dan rumput di taman', emoji: '🟢', imageSrc: '/word-images/colors/hijau.svg', imageAlt: 'Warna hijau' },
+      { word: 'KUNING', hint: 'Warna seperti matahari dan pisang yang matang', emoji: '🟡', imageSrc: '/word-images/colors/kuning.svg', imageAlt: 'Warna kuning' },
+      { word: 'UNGU', hint: 'Campuran warna merah dan biru yang cantik', emoji: '🟣', imageSrc: '/word-images/colors/ungu.svg', imageAlt: 'Warna ungu' },
+      { word: 'ORANYE', hint: 'Warna seperti jeruk dan matahari terbenam', emoji: '🟠', imageSrc: '/word-images/colors/oranye.svg', imageAlt: 'Warna oranye' },
+      { word: 'HITAM', hint: 'Warna yang menyerap semua cahaya', emoji: '⚫', imageSrc: '/word-images/colors/hitam.svg', imageAlt: 'Warna hitam' },
+      { word: 'PUTIH', hint: 'Warna yang memantulkan semua cahaya', emoji: '⚪', imageSrc: '/word-images/colors/putih.svg', imageAlt: 'Warna putih' },
+      { word: 'COKLAT', hint: 'Warna seperti tanah dan batang kayu yang hangat', emoji: '🟤', imageSrc: '/word-images/colors/coklat.svg', imageAlt: 'Warna coklat' },
+      { word: 'PERAK', hint: 'Warna mengkilap seperti logam mulia berwarna abu', emoji: '🩶', imageSrc: '/word-images/colors/perak.svg', imageAlt: 'Warna perak' },
+      { word: 'KREM', hint: 'Warna putih kekuningan seperti kopi susu lembut', emoji: '🌾', imageSrc: '/word-images/colors/krem.svg', imageAlt: 'Warna krem' },
     ],
   },
   school: {
-    label: 'Sekolah', emoji: '📚',
+    label: 'Sekolah', emoji: '📚', iconSrc: '/category-icons/school.svg', iconAlt: 'Ikon sekolah',
     words: [
-      { word: 'BUKU', hint: 'Tempat menyimpan ilmu pengetahuan dalam tulisan', emoji: '📚' },
-      { word: 'PENSIL', hint: 'Alat tulis dari kayu yang bisa dihapus', emoji: '✏️' },
-      { word: 'PENGGARIS', hint: 'Alat untuk mengukur panjang dan membuat garis lurus', emoji: '📏' },
-      { word: 'KAPUR', hint: 'Alat tulis untuk papan tulis berwarna putih', emoji: '🖊️' },
-      { word: 'KELAS', hint: 'Ruangan tempat murid belajar bersama guru', emoji: '🏫' },
-      { word: 'UJIAN', hint: 'Tes untuk mengukur kemampuan siswa', emoji: '📝' },
-      { word: 'GURU', hint: 'Orang yang mengajar dan mendidik murid', emoji: '👩‍🏫' },
-      { word: 'MURID', hint: 'Orang yang belajar di sekolah setiap hari', emoji: '🧑‍🎓' },
-      { word: 'NILAI', hint: 'Angka yang menunjukkan hasil belajar kita', emoji: '⭐' },
-      { word: 'SOAL', hint: 'Pertanyaan yang harus dijawab dalam ujian', emoji: '❓' },
-      { word: 'RAPOR', hint: 'Buku hasil belajar siswa tiap semester', emoji: '📋' },
-      { word: 'SEKOLAH', hint: 'Tempat siswa belajar dan menuntut ilmu', emoji: '🏛️' },
+      { word: 'BUKU', hint: 'Tempat menyimpan ilmu pengetahuan dalam tulisan', emoji: '📚', imageSrc: '/word-images/school/buku.svg', imageAlt: 'Gambar buku' },
+      { word: 'PENSIL', hint: 'Alat tulis dari kayu yang bisa dihapus', emoji: '✏️', imageSrc: '/word-images/school/pensil.svg', imageAlt: 'Gambar pensil' },
+      { word: 'PENGGARIS', hint: 'Alat untuk mengukur panjang dan membuat garis lurus', emoji: '📏', imageSrc: '/word-images/school/penggaris.svg', imageAlt: 'Gambar penggaris' },
+      { word: 'KAPUR', hint: 'Alat tulis untuk papan tulis berwarna putih', emoji: '🖊️', imageSrc: '/word-images/school/kapur.svg', imageAlt: 'Gambar kapur' },
+      { word: 'KELAS', hint: 'Ruangan tempat murid belajar bersama guru', emoji: '🏫', imageSrc: '/word-images/school/kelas.svg', imageAlt: 'Gambar kelas' },
+      { word: 'UJIAN', hint: 'Tes untuk mengukur kemampuan siswa', emoji: '📝', imageSrc: '/word-images/school/ujian.svg', imageAlt: 'Gambar ujian' },
+      { word: 'GURU', hint: 'Orang yang mengajar dan mendidik murid', emoji: '👩‍🏫', imageSrc: '/word-images/school/guru.svg', imageAlt: 'Gambar guru' },
+      { word: 'MURID', hint: 'Orang yang belajar di sekolah setiap hari', emoji: '🧑‍🎓', imageSrc: '/word-images/school/murid.svg', imageAlt: 'Gambar murid' },
+      { word: 'NILAI', hint: 'Angka yang menunjukkan hasil belajar kita', emoji: '⭐', imageSrc: '/word-images/school/nilai.svg', imageAlt: 'Gambar nilai' },
+      { word: 'SOAL', hint: 'Pertanyaan yang harus dijawab dalam ujian', emoji: '❓', imageSrc: '/word-images/school/soal.svg', imageAlt: 'Gambar soal' },
+      { word: 'RAPOR', hint: 'Buku hasil belajar siswa tiap semester', emoji: '📋', imageSrc: '/word-images/school/rapor.svg', imageAlt: 'Gambar rapor' },
+      { word: 'SEKOLAH', hint: 'Tempat siswa belajar dan menuntut ilmu', emoji: '🏛️', imageSrc: '/word-images/school/sekolah.svg', imageAlt: 'Gambar sekolah' },
     ],
   },
 };
@@ -120,6 +132,22 @@ function wrapCanvasText(ctx: CanvasRenderingContext2D, text: string, x: number, 
     } else { line = test; }
   }
   if (line.trim()) ctx.fillText(line.trim(), x, ly);
+}
+
+function getCategoryVisual(category: CategoryInfo) {
+  return {
+    iconSrc: category.iconSrc ?? null,
+    iconAlt: category.iconAlt ?? category.label,
+    fallbackText: category.emoji ?? category.label.slice(0, 1).toUpperCase(),
+  };
+}
+
+function getWordVisual(word: WordData) {
+  return {
+    imageSrc: word.imageSrc ?? null,
+    imageAlt: word.imageAlt ?? word.word,
+    fallbackText: word.emoji ?? word.word.slice(0, 1).toUpperCase(),
+  };
 }
 
 function getSpellingLayout(width: number, height: number, lettersCount: number) {
@@ -156,6 +184,30 @@ function drawRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: n
   ctx.lineTo(x, y + r);
   ctx.quadraticCurveTo(x, y, x + r, y);
   ctx.closePath();
+}
+
+function drawCoverImageInRoundRect(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const imgWidth = 'width' in img ? Number(img.width) : w;
+  const imgHeight = 'height' in img ? Number(img.height) : h;
+  const scale = Math.max(w / imgWidth, h / imgHeight);
+  const drawWidth = imgWidth * scale;
+  const drawHeight = imgHeight * scale;
+  const drawX = x + (w - drawWidth) / 2;
+  const drawY = y + (h - drawHeight) / 2;
+
+  ctx.save();
+  drawRoundRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+  ctx.restore();
 }
 
 function drawLetterTile(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, letter: string,
@@ -330,6 +382,8 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
   const currentWordRef = useRef<WordData | null>(null);
   const currentCategoryRef = useRef('');
   const wordsUsedRef = useRef<string[]>([]);
+  const wordImageCacheRef = useRef<Record<string, HTMLImageElement>>({});
+  const wordImageLoadingRef = useRef<Record<string, boolean>>({});
 
   // ─── Filtered leaderboard ───────────────────────────────────────────────────
   const filteredLeaderboard = useMemo(() => {
@@ -385,7 +439,10 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
           runningMode: 'VIDEO', numHands: 2,
         });
         setModelLoaded(true);
-      } catch { setLocalError('Asisten tangan belum berhasil dimuat. Coba buka ulang permainan ya.'); }
+      } catch (err) {
+        console.error('Failed to initialize hand landmarker:', err);
+        setLocalError('Asisten tangan belum berhasil dimuat. Biasanya ini karena koneksi ke model AI terganggu. Coba refresh atau buka ulang permainan ya.');
+      }
     })();
   }, []);
 
@@ -397,7 +454,10 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
         const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } });
         videoRef.current.srcObject = stream;
         videoRef.current.onloadedmetadata = () => videoRef.current?.play().then(() => setCameraReady(true));
-      } catch { setLocalError('Kamera belum bisa digunakan. Pastikan izin kamera sudah diberikan ya.'); }
+      } catch (err) {
+        console.error('Failed to access camera:', err);
+        setLocalError('Kamera belum bisa digunakan. Pastikan izin kamera sudah diberikan ya.');
+      }
     })();
   }, []);
 
@@ -412,7 +472,24 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
   }, [gameState]);
 
   // ─── Game functions ─────────────────────────────────────────────────────────
+  const ensureWordImageLoaded = useCallback((wordData: WordData) => {
+    if (!wordData.imageSrc) return;
+    if (wordImageCacheRef.current[wordData.imageSrc] || wordImageLoadingRef.current[wordData.imageSrc]) return;
+
+    wordImageLoadingRef.current[wordData.imageSrc] = true;
+    const img = new Image();
+    img.onload = () => {
+      wordImageCacheRef.current[wordData.imageSrc!] = img;
+      delete wordImageLoadingRef.current[wordData.imageSrc!];
+    };
+    img.onerror = () => {
+      delete wordImageLoadingRef.current[wordData.imageSrc!];
+    };
+    img.src = wordData.imageSrc;
+  }, []);
+
   const initSpellingGame = (wordData: WordData) => {
+    ensureWordImageLoaded(wordData);
     const shuffled = shuffleArray(wordData.word.split(''));
     spellSourceRef.current = shuffled;
     spellTargetRef.current = new Array(wordData.word.length).fill(null);
@@ -565,6 +642,8 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
       ctx.fillStyle = 'rgba(102,70,48,0.24)'; ctx.fillRect(0, 0, W, H);
 
       const wd = currentWordRef.current;
+      const wordVisual = getWordVisual(wd);
+      const wordImage = wordVisual.imageSrc ? wordImageCacheRef.current[wordVisual.imageSrc] ?? null : null;
       const N = wd.word.length;
       const { gap, tileSize, startX: sX, targetY, sourceY, hintBox: hBox } = getSpellingLayout(W, H, N);
 
@@ -581,16 +660,29 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       ctx.fillText(catLabel.toUpperCase(), W / 2, hBox.y + 10);
 
-      // Emoji
-      ctx.font = `${Math.floor(H * 0.085)}px serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7b553f';
-      ctx.fillText(wd.emoji, hBox.x + hBox.w * 0.16, hBox.y + hBox.h * 0.58);
+      // Visual hint
+      const visualSize = hBox.h * 0.58;
+      const visualX = hBox.x + hBox.w * 0.07;
+      const visualY = hBox.y + hBox.h * 0.22;
+      ctx.fillStyle = 'rgba(255,243,222,0.95)';
+      drawRoundRect(ctx, visualX, visualY, visualSize, visualSize, 20);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,216,168,0.95)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      if (wordImage) {
+        drawCoverImageInRoundRect(ctx, wordImage, visualX, visualY, visualSize, visualSize, 20);
+      } else {
+        ctx.font = `${Math.floor(H * 0.085)}px serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7b553f';
+        ctx.fillText(wordVisual.fallbackText, visualX + visualSize / 2, visualY + visualSize / 2);
+      }
 
       // Hint text
       ctx.fillStyle = '#7b553f';
       ctx.font = `${Math.floor(H * 0.026)}px "JetBrains Mono",monospace`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      wrapCanvasText(ctx, wd.hint, hBox.x + hBox.w * 0.28, hBox.y + hBox.h * 0.52, hBox.w * 0.67, Math.floor(H * 0.034));
+      wrapCanvasText(ctx, wd.hint, hBox.x + hBox.w * 0.33, hBox.y + hBox.h * 0.52, hBox.w * 0.58, Math.floor(H * 0.034));
 
       // ── Target slots ──────────────────────────────────────────────────────
       ctx.fillStyle = '#8a5b42';
@@ -964,7 +1056,13 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
                 onClick={() => selectCategoryAndStart(key)}
                 className="group flex items-center gap-4 rounded-[1.75rem] border-4 border-[#ffd8a8] bg-white/90 p-5 text-left shadow-[0_14px_0_rgba(255,216,168,0.5)] transition hover:-translate-y-1 hover:bg-white cursor-pointer pointer-events-auto"
               >
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#fff3de] text-3xl shadow-inner">{cat.emoji}</span>
+                <span className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-[#fff3de] text-3xl shadow-inner">
+                  {getCategoryVisual(cat).iconSrc ? (
+                    <img src={getCategoryVisual(cat).iconSrc!} alt={getCategoryVisual(cat).iconAlt} className="h-full w-full object-cover" />
+                  ) : (
+                    getCategoryVisual(cat).fallbackText
+                  )}
+                </span>
                 <div className="text-left">
                   <p className="text-lg font-black text-[#7b553f]">{cat.label}</p>
                   <p className="text-xs font-bold text-[#a57a60]">{cat.words.length} kata seru</p>
@@ -1077,7 +1175,17 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
       {/* ── SPELLING: SOLVED overlay ─────────────────────────────────────────── */}
       {gameState === 'SOLVED' && gameMode === 'SPELLING' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-[linear-gradient(180deg,rgba(245,238,255,0.94),rgba(255,244,255,0.96))] backdrop-blur-md animate-in fade-in duration-500 text-[#6c5e7b]">
-          <div className="text-7xl mb-3">{currentWordForDisplay?.emoji}</div>
+          <div className="mb-3 flex h-28 w-28 items-center justify-center overflow-hidden rounded-[1.75rem] border-4 border-[#ffd8a8] bg-white/85 shadow-[0_12px_0_rgba(255,216,168,0.38)]">
+            {currentWordForDisplay && getWordVisual(currentWordForDisplay).imageSrc ? (
+              <img
+                src={getWordVisual(currentWordForDisplay).imageSrc!}
+                alt={getWordVisual(currentWordForDisplay).imageAlt}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="text-7xl">{currentWordForDisplay ? getWordVisual(currentWordForDisplay).fallbackText : null}</div>
+            )}
+          </div>
           <div className="text-[#79c978] font-black text-lg mb-1 tracking-wide uppercase">Benar sekali!</div>
           <div className="text-4xl font-black font-mono text-[#8754cf] tracking-widest mb-2 px-4 py-2 bg-white/75 border-4 border-[#d7befd] rounded-[1.25rem]">
             {currentWordForDisplay?.word}
@@ -1147,7 +1255,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError }) => {
             ) : (
               <div className="flex justify-center gap-1.5 mb-4 flex-wrap">
                 {Object.entries(WORD_DATABASE).map(([key, cat]) => (
-                  <button key={key} onClick={() => setLbCategory(key)} className={`rounded-full border-4 px-3 py-1 text-[10px] font-black transition-all cursor-pointer pointer-events-auto ${lbCategory === key ? 'border-[#d7befd] bg-[#f2e6ff] text-[#8754cf]' : 'border-white/70 bg-white/80 text-[#8a7c90] hover:bg-white'}`}>{cat.emoji} {cat.label}</button>
+                  <button key={key} onClick={() => setLbCategory(key)} className={`rounded-full border-4 px-3 py-1 text-[10px] font-black transition-all cursor-pointer pointer-events-auto ${lbCategory === key ? 'border-[#d7befd] bg-[#f2e6ff] text-[#8754cf]' : 'border-white/70 bg-white/80 text-[#8a7c90] hover:bg-white'}`}>{getCategoryVisual(cat).fallbackText} {cat.label}</button>
                 ))}
               </div>
             )}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title desc">
+  <title id="title">Ikon kategori buah-buahan</title>
+  <desc id="desc">Ilustrasi sederhana apel, pisang, dan daun untuk kategori buah-buahan.</desc>
+  <rect width="160" height="160" rx="36" fill="#FFF4E0"/>
+  <circle cx="64" cy="84" r="32" fill="#FF8F6B"/>
+  <circle cx="96" cy="92" r="28" fill="#FFD86A"/>
+  <path d="M63 42c8-11 22-12 31-2-10 0-18 4-24 12" fill="#6DBA63"/>
+  <path d="M80 48c-1-9 4-16 12-20" fill="none" stroke="#7B553F" stroke-linecap="round" stroke-width="5"/>
+  <path d="M109 72c16 7 23 24 16 37-8 14-27 19-43 12 6-6 12-16 17-29 4-8 7-15 10-20z" fill="#FFE07A"/>
+  <circle cx="58" cy="76" r="4" fill="#FFF8EF"/>
+  <circle cx="45" cy="92" r="4" fill="#FFF8EF"/>
+  <circle cx="73" cy="101" r="4" fill="#FFF8EF"/>
+</svg>

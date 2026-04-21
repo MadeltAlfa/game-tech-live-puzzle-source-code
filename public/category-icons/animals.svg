@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-labelledby="title desc">
+  <title id="title">Ikon kategori hewan</title>
+  <desc id="desc">Ilustrasi sederhana kepala kucing dan telapak kaki untuk kategori hewan.</desc>
+  <rect width="160" height="160" rx="36" fill="#FFF4E0"/>
+  <circle cx="80" cy="92" r="34" fill="#FFCC8A"/>
+  <path d="M52 66l10-20 18 18" fill="#FFCC8A"/>
+  <path d="M108 64l20-18 8 22" fill="#FFCC8A"/>
+  <circle cx="68" cy="92" r="5" fill="#7B553F"/>
+  <circle cx="93" cy="92" r="5" fill="#7B553F"/>
+  <path d="M80 100c7 0 12 5 12 12-7-3-16-3-24 0 0-7 5-12 12-12z" fill="#F07B3F"/>
+  <circle cx="36" cy="120" r="10" fill="#F7C980"/>
+  <circle cx="124" cy="120" r="10" fill="#F7C980"/>
+  <circle cx="30" cy="104" r="7" fill="#F7C980"/>
+  <circle cx="42" cy="104" r="7" fill="#F7C980"/>
+  <circle cx="118" cy="104" r="7" fill="#F7C980"/>
+  <circle cx="130" cy="104" r="7" fill="#F7C980"/>
+</svg>

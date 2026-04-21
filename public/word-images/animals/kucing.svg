@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-labelledby="title desc">
+  <title id="title">Gambar kucing</title>
+  <desc id="desc">Ilustrasi kepala kucing sederhana untuk anak-anak.</desc>
+  <rect width="220" height="220" rx="40" fill="#FFF8EF"/>
+  <circle cx="110" cy="122" r="58" fill="#FFCC8A"/>
+  <path d="M66 86l16-34 24 24" fill="#FFCC8A"/>
+  <path d="M154 86l-16-34-24 24" fill="#FFCC8A"/>
+  <circle cx="88" cy="120" r="6" fill="#7B553F"/>
+  <circle cx="132" cy="120" r="6" fill="#7B553F"/>
+  <path d="M110 132c8 0 14 6 14 14-8-3-20-3-28 0 0-8 6-14 14-14z" fill="#F07B3F"/>
+  <path d="M76 136h-26M76 146H48M144 136h26M144 146h28" stroke="#A57A60" stroke-linecap="round" stroke-width="5"/>
+</svg>

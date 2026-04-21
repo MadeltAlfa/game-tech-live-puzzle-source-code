@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-labelledby="title desc">
+  <title id="title">Gambar apel</title>
+  <desc id="desc">Ilustrasi apel merah sederhana untuk anak-anak.</desc>
+  <rect width="220" height="220" rx="40" fill="#FFF8EF"/>
+  <ellipse cx="110" cy="132" rx="62" ry="58" fill="#FF8268"/>
+  <ellipse cx="88" cy="106" rx="26" ry="18" fill="#FF9F86" opacity=".45"/>
+  <path d="M112 73c-3-16 5-30 20-38" fill="none" stroke="#7B553F" stroke-linecap="round" stroke-width="7"/>
+  <path d="M114 69c15-15 33-18 49-8-17 7-29 17-35 31" fill="#69BE66"/>
+</svg>

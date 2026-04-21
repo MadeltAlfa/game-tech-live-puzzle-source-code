@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-labelledby="title desc">
+  <title id="title">Gambar anjing</title>
+  <desc id="desc">Ilustrasi kepala anjing sederhana untuk anak-anak.</desc>
+  <rect width="220" height="220" rx="40" fill="#FFF8EF"/>
+  <circle cx="110" cy="122" r="56" fill="#C98B5A"/>
+  <ellipse cx="66" cy="92" rx="22" ry="34" fill="#8D5D3A"/>
+  <ellipse cx="154" cy="92" rx="22" ry="34" fill="#8D5D3A"/>
+  <circle cx="90" cy="120" r="6" fill="#2F241D"/>
+  <circle cx="130" cy="120" r="6" fill="#2F241D"/>
+  <ellipse cx="110" cy="142" rx="20" ry="16" fill="#F4D8B8"/>
+  <ellipse cx="110" cy="136" rx="8" ry="6" fill="#2F241D"/>
+  <path d="M110 144c0 8-8 15-18 18 3-8 9-14 18-18zm0 0c0 8 8 15 18 18-3-8-9-14-18-18z" fill="#F07B3F"/>
+</svg>

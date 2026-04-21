@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" role="img" aria-labelledby="title desc">
+  <title id="title">Gambar pisang</title>
+  <desc id="desc">Ilustrasi pisang kuning sederhana untuk anak-anak.</desc>
+  <rect width="220" height="220" rx="40" fill="#FFF8EF"/>
+  <path d="M63 151c22 22 67 20 103-8 15-11 27-26 36-43-1 29-14 55-34 72-42 36-96 37-121 2-7-9-10-20-10-32 5 4 15 6 26 9z" fill="#FFD95E"/>
+  <path d="M72 144c15 13 50 9 79-14 16-12 28-29 34-46 2 17-5 39-21 56-31 34-79 47-108 29-8-5-13-12-15-20 10 1 20-1 31-5z" fill="#FFE680"/>
+  <path d="M176 86c5-7 11-13 20-16" fill="none" stroke="#7B553F" stroke-linecap="round" stroke-width="6"/>
+</svg>
