@@ -37,12 +37,12 @@ export function LeaderboardOverlay({
   if (!isVisible) return null;
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
-      <div className="w-full max-w-md p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <ListOrdered className="w-8 h-8 text-[#2FA4D7]" />
-            <h2 className="text-2xl font-bold text-white tracking-widest">Leaderboard</h2>
+    <div className="absolute inset-0 flex flex-col items-center justify-center z-30 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300 overflow-y-auto">
+      <div className="w-full max-w-md min-w-0 p-3 sm:p-6">
+        <div className="flex items-center justify-between mb-3 sm:mb-4 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <ListOrdered className="w-6 h-6 sm:w-8 sm:h-8 text-[#2FA4D7] shrink-0" />
+            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-widest truncate">Leaderboard</h2>
           </div>
           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10">
             {isConnected ? (
@@ -59,40 +59,40 @@ export function LeaderboardOverlay({
           </div>
         </div>
 
-        <div className="flex gap-2 mb-4">
+        <div className="flex gap-2 mb-3 sm:mb-4">
           <button
             onClick={() => setLbMode('camera')}
-            className={`flex-1 py-2 rounded-lg text-[11px] font-bold transition-all ${lbMode === 'camera' ? 'bg-[#2FA4D7] text-black shadow-lg shadow-[#2FA4D7]/20' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}
+            className={`flex-1 min-h-[44px] py-2 rounded-lg text-[11px] font-bold transition-all ${lbMode === 'camera' ? 'bg-[#2FA4D7] text-black shadow-lg shadow-[#2FA4D7]/20' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}
           >
             📷 Kamera
           </button>
           <button
             onClick={() => setLbMode('spelling')}
-            className={`flex-1 py-2 rounded-lg text-[11px] font-bold transition-all ${lbMode === 'spelling' ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}
+            className={`flex-1 min-h-[44px] py-2 rounded-lg text-[11px] font-bold transition-all ${lbMode === 'spelling' ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/20' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}
           >
             🔤 Ejaan
           </button>
         </div>
 
         {lbMode === 'camera' ? (
-          <div className="flex justify-center gap-2 mb-4">
+          <div className="flex justify-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 flex-wrap">
             {[1, 2, 3, 4, 5].map((lvl) => (
               <button
                 key={lvl}
                 onClick={() => setCurrentLevel(lvl)}
-                className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer pointer-events-auto ${currentLevel === lvl ? 'bg-[#2FA4D7] text-black' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}
+                className={`min-h-[44px] min-w-[44px] px-2.5 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer pointer-events-auto sm:px-3 ${currentLevel === lvl ? 'bg-[#2FA4D7] text-black' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}
               >
                 LVL {lvl}
               </button>
             ))}
           </div>
         ) : (
-          <div className="flex justify-center gap-1.5 mb-4 flex-wrap">
+          <div className="flex justify-center gap-1 sm:gap-1.5 mb-3 sm:mb-4 flex-wrap">
             {Object.entries(WORD_DATABASE).map(([key, cat]) => (
               <button
                 key={key}
                 onClick={() => setLbCategory(key)}
-                className={`px-3 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer pointer-events-auto ${lbCategory === key ? 'bg-purple-600 text-white' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}
+                className={`min-h-[36px] px-2 sm:px-3 py-1 rounded-md text-[10px] font-bold transition-all cursor-pointer pointer-events-auto ${lbCategory === key ? 'bg-purple-600 text-white' : 'bg-white/5 text-white/50 hover:bg-white/10'}`}
               >
                 {cat.emoji} {cat.label}
               </button>
@@ -100,7 +100,7 @@ export function LeaderboardOverlay({
           </div>
         )}
 
-        <div className="bg-white/5 rounded-xl border border-white/10 overflow-hidden mb-4 max-h-[38vh] overflow-y-auto custom-scrollbar">
+        <div className="bg-white/5 rounded-xl border border-white/10 overflow-hidden mb-3 sm:mb-4 max-h-[30vh] sm:max-h-[38vh] overflow-y-auto custom-scrollbar">
           {filteredLeaderboard.length === 0 ? (
             <div className="p-8 text-center text-zinc-500">
               {isConnected ? (
@@ -144,21 +144,21 @@ export function LeaderboardOverlay({
         </div>
 
         {personalBest !== null && lbMode === 'camera' && (
-          <div className="bg-[#2FA4D7]/10 rounded-xl p-4 mb-4 border border-[#2FA4D7]/20 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Star className="w-5 h-5 text-[#2FA4D7]" fill="currentColor" />
-              <span className="text-sm font-bold text-white">Lvl {currentLevel} Best</span>
+          <div className="bg-[#2FA4D7]/10 rounded-xl p-2.5 sm:p-4 mb-3 sm:mb-4 border border-[#2FA4D7]/20 flex items-center justify-between min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <Star className="w-4 h-4 sm:w-5 sm:h-5 text-[#2FA4D7] shrink-0" fill="currentColor" />
+              <span className="text-xs sm:text-sm font-bold text-white truncate">Lvl {currentLevel} Best</span>
             </div>
-            <span className="font-mono font-bold text-xl text-[#2FA4D7]">{formatTime(personalBest)}</span>
+            <span className="font-mono font-bold text-lg sm:text-xl text-[#2FA4D7] shrink-0">{ formatTime(personalBest)}</span>
           </div>
         )}
 
         <div className="flex justify-center">
           <button
             onClick={onResetGame}
-            className="bg-[#2FA4D7] hover:bg-[#2689b5] text-black font-bold py-3 px-8 rounded-full flex items-center gap-2 transition-transform hover:scale-105 pointer-events-auto shadow-lg shadow-[#2FA4D7]/20 cursor-pointer"
+            className="min-h-[44px] bg-[#2FA4D7] hover:bg-[#2689b5] text-black font-bold py-3 px-6 sm:px-8 rounded-full flex items-center gap-2 transition-transform hover:scale-105 pointer-events-auto shadow-lg shadow-[#2FA4D7]/20 cursor-pointer text-sm sm:text-base"
           >
-            <RotateCcw size={20} /> Kembali ke Menu
+            <RotateCcw size={18} /> Kembali ke Menu
           </button>
         </div>
       </div>

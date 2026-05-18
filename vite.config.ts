@@ -23,5 +23,8 @@ export default defineConfig(({mode}) => {
         ignored: ['**/.local-data/**', '**/leaderboard.json'],
       },
     },
+    build: {
+      emptyOutDir: false,
+    },
   };
 });

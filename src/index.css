@@ -1,1 +1,20 @@
 @import "tailwindcss";
+
+/* ── Responsive base ─────────────────────────────────────────────────────── */
+html, body, #root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* ── Tap-target floor for all interactive elements on mobile ─────────────── */
+@media (max-width: 768px) {
+  button, [role="button"] {
+    min-height: 44px;
+  }
+}
+
+/* ── Images scale properly ───────────────────────────────────────────────── */
+img {
+  max-width: 100%;
+  height: auto;
+}
