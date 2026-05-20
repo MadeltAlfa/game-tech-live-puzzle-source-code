@@ -13,6 +13,7 @@ const AUDIO_PATHS = {
   correct: '/audio/benar.mp3',
   wrong: '/audio/salah.mp3',
 } as const;
+const LEADERBOARD_STORAGE_KEY = 'live-puzzle-lb-all';
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 type GameMode = 'CAMERA' | 'SPELLING';
@@ -374,7 +375,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
 
   // Leaderboard state
   const [allLeaderboard, setAllLeaderboard] = useState<LeaderboardEntry[]>(() => {
-    try { const c = localStorage.getItem('live-puzzle-lb-all'); return c ? JSON.parse(c) : []; } catch { return []; }
+    try { const c = localStorage.getItem(LEADERBOARD_STORAGE_KEY); return c ? JSON.parse(c) : []; } catch { return []; }
   });
   const [lbMode, setLbMode] = useState<'camera' | 'spelling'>('camera');
   const [lbCategory, setLbCategory] = useState('animals');
@@ -435,6 +436,15 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
   }, [filteredLeaderboard, playerName]);
   const leaderboardCharacter = getLeaderboardCharacter(currentPlayerIsTopRank);
 
+  const saveLocalLeaderboardEntry = useCallback((entry: LeaderboardEntry) => {
+    setAllLeaderboard((current) => {
+      const exists = entry.id ? current.some((item) => item.id === entry.id) : false;
+      const next = exists ? current : [...current, entry];
+      localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   // ─── Local prefs ───────────────────────────────────────────────────────────
   useEffect(() => {
     const n = localStorage.getItem('live-puzzle-player-name');
@@ -475,7 +485,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
           const d: LeaderboardEntry[] = await r.json();
           setIsConnected(true);
           setAllLeaderboard(d);
-          localStorage.setItem('live-puzzle-lb-all', JSON.stringify(d));
+          localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(d));
         } else setIsConnected(false);
       } catch { setIsConnected(false); }
     };
@@ -641,9 +651,18 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       setPersonalBest(timeElapsed);
       localStorage.setItem(`live-puzzle-best-lvl-${currentLevel}`, timeElapsed.toString());
     }
+    const body: LeaderboardEntry = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: cleanName,
+      time: timeElapsed,
+      level: gameMode === 'CAMERA' ? currentLevel : 0,
+      mode: gameMode === 'CAMERA' ? 'camera' : 'spelling',
+      date: Date.now(),
+    };
+    if (gameMode === 'SPELLING') body.category = currentCategoryRef.current;
+    saveLocalLeaderboardEntry(body);
+
     try {
-      const body: any = { name: cleanName, time: timeElapsed, level: gameMode === 'CAMERA' ? currentLevel : 0, mode: gameMode === 'CAMERA' ? 'camera' : 'spelling' };
-      if (gameMode === 'SPELLING') body.category = currentCategoryRef.current;
       const r = await fetch('/api/leaderboard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (r.ok) {
         if (scoreSubmissionTokenRef.current !== submissionToken) return;
@@ -653,12 +672,15 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       } else throw new Error();
     } catch {
       if (scoreSubmissionTokenRef.current !== submissionToken) return;
-      alert('Skor belum berhasil disimpan.');
+      setIsConnected(false);
+      setLbMode(gameMode === 'SPELLING' ? 'spelling' : 'camera');
+      if (gameMode === 'SPELLING') setLbCategory(currentCategoryRef.current);
+      if (gameMode === 'CAMERA') setGameState('LEADERBOARD');
     }
     finally {
       if (scoreSubmissionTokenRef.current === submissionToken) setIsSubmitting(false);
     }
-  }, [playerName, isSubmitting, gameMode, personalBest, timeElapsed, currentLevel, currentCategoryRef, setLbMode, setLbCategory]);
+  }, [playerName, isSubmitting, gameMode, personalBest, timeElapsed, currentLevel, currentCategoryRef, setLbMode, setLbCategory, saveLocalLeaderboardEntry]);
 
   useEffect(() => {
     if (gameState !== 'SOLVED') {
@@ -762,9 +784,9 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       ctx.fillText(catLabel.toUpperCase(), W / 2, hBox.y + (isCompact ? 8 : 10));
 
       // Visual hint
-      const visualSize = hBox.h * (isCompact ? 0.52 : 0.58);
-      const visualX = hBox.x + hBox.w * (isCompact ? 0.05 : 0.07);
-      const visualY = hBox.y + hBox.h * (isCompact ? 0.24 : 0.22);
+      const visualSize = Math.min(hBox.h * (isCompact ? 0.36 : 0.44), W * (isCompact ? 0.16 : 0.2));
+      const visualX = hBox.x + hBox.w * (isCompact ? 0.07 : 0.08);
+      const visualY = hBox.y + hBox.h * (isCompact ? 0.31 : 0.28);
       ctx.fillStyle = 'rgba(255,243,222,0.95)';
       drawRoundRect(ctx, visualX, visualY, visualSize, visualSize, 20);
       ctx.fill();
@@ -774,7 +796,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       if (wordImage) {
         drawCoverImageInRoundRect(ctx, wordImage, visualX, visualY, visualSize, visualSize, 20);
       } else {
-        ctx.font = `${Math.floor(H * (isCompact ? 0.06 : 0.085))}px serif`;
+        ctx.font = `${Math.floor(H * (isCompact ? 0.045 : 0.062))}px serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7b553f';
         ctx.fillText(wordVisual.fallbackText, visualX + visualSize / 2, visualY + visualSize / 2);
       }
@@ -786,9 +808,9 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       wrapCanvasText(
         ctx,
         wd.hint,
-        hBox.x + hBox.w * (isCompact ? 0.30 : 0.33),
+        hBox.x + hBox.w * (isCompact ? 0.28 : 0.32),
         hBox.y + hBox.h * (isCompact ? 0.54 : 0.52),
-        hBox.w * (isCompact ? 0.63 : 0.58),
+        hBox.w * (isCompact ? 0.66 : 0.6),
         Math.max(14, Math.floor(H * (isCompact ? 0.024 : 0.034))),
       );
 
@@ -1093,13 +1115,13 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
 
   // ─── JSX ───────────────────────────────────────────────────────────────────
   return (
-    <div className="relative w-full h-full bg-black overflow-hidden rounded-xl">
+    <div className="game-root relative w-full h-full bg-black overflow-hidden rounded-xl">
       <video ref={videoRef} className="hidden" playsInline muted autoPlay />
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full object-cover" />
 
       {/* ── MODE SELECT ─────────────────────────────────────────────────────── */}
       {gameState === 'MODE_SELECT' && (
-        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center overflow-y-auto bg-[radial-gradient(circle_at_top,#fff8d5_0%,#ffe9c2_42%,rgba(255,240,213,0.82)_100%)] px-3 py-4 text-[#6f4a34] sm:px-6 sm:py-8">
+        <div className="safe-overlay mobile-scroll-panel absolute inset-0 z-40 flex flex-col items-center justify-center overflow-y-auto bg-[radial-gradient(circle_at_top,#fff8d5_0%,#ffe9c2_42%,rgba(255,240,213,0.82)_100%)] px-3 py-4 text-[#6f4a34] sm:px-6 sm:py-8">
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             <div className="absolute left-[12%] top-[10%] h-24 w-24 rounded-full bg-white/50 blur-2xl" />
             <div className="absolute right-[14%] top-[16%] h-16 w-28 rounded-full bg-white/65" />
@@ -1107,7 +1129,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
           </div>
           <button
             onClick={onRestartGame}
-            className="absolute right-2 top-2 z-20 min-h-[44px] min-w-[44px] rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-2.5 py-2 text-[10px] font-black text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.45)] transition-colors hover:bg-white cursor-pointer pointer-events-auto sm:right-5 sm:top-5 sm:px-4 sm:text-xs"
+            className="safe-top-right absolute right-2 top-2 z-20 min-h-[44px] min-w-[44px] rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-2.5 py-2 text-[10px] font-black text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.45)] transition-colors hover:bg-white cursor-pointer pointer-events-auto sm:right-5 sm:top-5 sm:px-4 sm:text-xs"
           >
             Restart Game
           </button>
@@ -1157,8 +1179,8 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
 
       {/* ── CATEGORY SELECT ──────────────────────────────────────────────────── */}
       {gameState === 'CATEGORY_SELECT' && (
-        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center overflow-y-auto bg-[linear-gradient(180deg,rgba(255,249,223,0.96),rgba(255,235,214,0.98))] backdrop-blur-sm animate-in fade-in duration-300 px-3 py-5 text-[#6f4a34] sm:px-6">
-          <button onClick={() => { setGameMode(null); setGameState('MODE_SELECT'); }} className="absolute left-2 top-2 min-h-[44px] min-w-[44px] flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-2 text-xs font-extrabold text-[#8a5b42] shadow-[0_10px_20px_rgba(134,90,49,0.12)] transition hover:bg-white cursor-pointer pointer-events-auto sm:left-5 sm:top-5 sm:px-4 sm:text-sm">
+        <div className="safe-overlay mobile-scroll-panel absolute inset-0 z-40 flex flex-col items-center justify-center overflow-y-auto bg-[linear-gradient(180deg,rgba(255,249,223,0.96),rgba(255,235,214,0.98))] backdrop-blur-sm animate-in fade-in duration-300 px-3 py-5 text-[#6f4a34] sm:px-6">
+          <button onClick={() => { setGameMode(null); setGameState('MODE_SELECT'); }} className="safe-top-left absolute left-2 top-2 min-h-[44px] min-w-[44px] flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-2 text-xs font-extrabold text-[#8a5b42] shadow-[0_10px_20px_rgba(134,90,49,0.12)] transition hover:bg-white cursor-pointer pointer-events-auto sm:left-5 sm:top-5 sm:px-4 sm:text-sm">
             <ChevronLeft className="w-4 h-4" /> Kembali
           </button>
           <div className="text-3xl mb-1.5 sm:text-4xl sm:mb-2">📖</div>
@@ -1222,7 +1244,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
 
       {/* ── SPELLING: timer ──────────────────────────────────────────────────── */}
       {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
-        <div className="absolute right-2 top-2 z-20 flex items-center justify-center gap-1.5 rounded-full border-4 border-[#d7befd] bg-[#fff8ff]/95 px-2.5 py-1.5 text-[#6c5e7b] shadow-[0_12px_0_rgba(215,190,253,0.55)] backdrop-blur pointer-events-none sm:top-4 sm:left-1/2 sm:right-auto sm:w-auto sm:-translate-x-1/2 sm:gap-3 sm:px-5 sm:py-2.5">
+        <div className="safe-top-right absolute right-2 top-2 z-20 flex items-center justify-center gap-1.5 rounded-full border-4 border-[#d7befd] bg-[#fff8ff]/95 px-2.5 py-1.5 text-[#6c5e7b] shadow-[0_12px_0_rgba(215,190,253,0.55)] backdrop-blur pointer-events-none sm:top-4 sm:left-1/2 sm:right-auto sm:w-auto sm:-translate-x-1/2 sm:gap-3 sm:px-5 sm:py-2.5">
           <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#f2e6ff] sm:h-9 sm:w-9">
             <Timer className="h-3.5 w-3.5 text-[#9a65e5] sm:h-4 sm:w-4" />
           </div>
@@ -1232,9 +1254,9 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
 
       {/* ── Instructions overlay (top-right) ────────────────────────────────── */}
       <div
-        className={`pointer-events-none absolute z-20 ${
+        className={`pointer-events-none absolute z-20 android-instructions ${
           gameState === 'PLAYING' && gameMode === 'SPELLING'
-            ? 'right-2 top-1/2 w-[130px] -translate-y-1/2 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:w-auto sm:translate-y-0'
+            ? 'android-spelling-playing right-2 top-1/2 w-[130px] -translate-y-1/2 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:w-auto sm:translate-y-0'
             : 'bottom-14 left-1/2 w-[min(88vw,240px)] -translate-x-1/2 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:w-auto sm:translate-x-0'
         }`}
       >
@@ -1389,7 +1411,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
             >
               {filteredLeaderboard.length === 0 ? (
                 <div className="p-8 text-center text-[#a57a60]">
-                  {isConnected ? <p className="font-bold">Belum ada catatan waktu.<br />Ayo jadi bintang pertama!</p> : <div className="flex flex-col items-center gap-2"><Loader2 className="w-6 h-6 animate-spin text-[#2FA4D7]" /><span className="font-bold">Menghubungkan ke papan bintang...</span></div>}
+                  <p className="font-bold">Belum ada catatan waktu.<br />Ayo jadi bintang pertama!</p>
                 </div>
               ) : (
                 <div className="divide-y divide-[#ffe8c9]">
@@ -1436,7 +1458,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
         <button
           onClick={() => setGameState('CATEGORY_SELECT')}
-          className="absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-4 py-2 text-xs font-black text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.5)] transition-colors hover:bg-white pointer-events-auto cursor-pointer backdrop-blur"
+          className="safe-top-left absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-3 py-2 text-[11px] font-black text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.5)] transition-colors hover:bg-white pointer-events-auto cursor-pointer backdrop-blur sm:px-4 sm:text-xs"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> Pilih Kategori
         </button>
@@ -1444,7 +1466,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
 
       {/* ── SPELLING: Reset word button ──────────────────────────────────────── */}
       {gameState === 'PLAYING' && gameMode === 'SPELLING' && (
-        <button onClick={resetSpellingWord} className="absolute bottom-6 left-6 z-20 rounded-full border-4 border-[#d7befd] bg-[#fff8ff]/95 px-4 py-2 text-xs font-black text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.45)] transition-colors hover:bg-white pointer-events-auto cursor-pointer">
+        <button onClick={resetSpellingWord} className="safe-bottom-left absolute bottom-6 left-6 z-20 rounded-full border-4 border-[#d7befd] bg-[#fff8ff]/95 px-3 py-2 text-[11px] font-black text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.45)] transition-colors hover:bg-white pointer-events-auto cursor-pointer sm:px-4 sm:text-xs">
           Acak Ulang
         </button>
       )}
@@ -1462,7 +1484,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
 
       {/* ── Hand hint ────────────────────────────────────────────────────────── */}
       {gameState === 'PLAYING' && (
-        <div className="absolute bottom-2 right-2 z-10 flex items-center gap-1.5 rounded-full bg-white/75 px-2.5 py-1.5 text-[10px] font-bold text-[#8a5b42] shadow-[0_8px_20px_rgba(134,90,49,0.12)] pointer-events-none sm:bottom-6 sm:right-6 sm:gap-2 sm:px-3 sm:py-2 sm:text-xs">
+        <div className="safe-bottom-right absolute bottom-2 right-2 z-10 flex items-center gap-1.5 rounded-full bg-white/75 px-2.5 py-1.5 text-[10px] font-bold text-[#8a5b42] shadow-[0_8px_20px_rgba(134,90,49,0.12)] pointer-events-none sm:bottom-6 sm:right-6 sm:gap-2 sm:px-3 sm:py-2 sm:text-xs">
           <Hand className="h-4 w-4 text-[#ff9f68]" />
           <span>{gameMode === 'SPELLING' ? 'Cubit jempol dan telunjuk' : 'Cubit ibu jari dan telunjuk'}</span>
         </div>

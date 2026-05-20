@@ -87,24 +87,24 @@ export function IntroDialog({ defaultName = '', onStart }: IntroDialogProps) {
   };
 
   return (
-    <div className="absolute inset-0 z-50 overflow-hidden rounded-[2rem] bg-[linear-gradient(180deg,#b9ecff_0%,#fef6cc_100%)] text-[#5c3b2e]">
+    <div className="absolute inset-0 z-50 overflow-hidden rounded-none bg-[linear-gradient(180deg,#b9ecff_0%,#fef6cc_100%)] text-[#5c3b2e] sm:rounded-[2rem]">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.9),transparent_28%),radial-gradient(circle_at_top_right,rgba(255,213,128,0.45),transparent_24%)]" />
       <div className="absolute left-6 top-10 h-9 w-24 rounded-full bg-white/75 sm:left-20 sm:top-16 sm:h-11 sm:w-32" />
       <div className="absolute right-8 top-20 h-7 w-20 rounded-full bg-white/70 sm:right-28 sm:top-28 sm:h-9 sm:w-24" />
 
-      <div className="relative flex h-full items-end justify-between gap-2 overflow-y-auto rounded-[2rem] bg-[linear-gradient(180deg,rgba(255,255,255,0.35),rgba(255,255,255,0.18)),linear-gradient(180deg,#dff7ff_0%,#fff8df_100%)] px-2 py-3 sm:gap-6 sm:px-8 sm:py-8 max-md:flex-col max-md:items-center max-md:justify-start">
-        <div className="relative z-10 flex min-h-[110px] w-full max-w-[140px] items-end justify-center self-center sm:min-h-full sm:w-[34%] sm:max-w-none sm:self-stretch">
-          <div className="absolute bottom-4 h-7 w-[72%] rounded-[999px] bg-[rgba(101,74,42,0.18)] blur-md" />
+      <div className="safe-overlay relative flex h-full items-center justify-between gap-2 overflow-y-auto rounded-none bg-[linear-gradient(180deg,rgba(255,255,255,0.35),rgba(255,255,255,0.18)),linear-gradient(180deg,#dff7ff_0%,#fff8df_100%)] px-2 py-3 sm:items-end sm:gap-6 sm:rounded-[2rem] sm:px-8 sm:py-8 max-md:flex-col max-md:justify-start">
+        <div className="relative z-10 flex min-h-[72px] w-full max-w-[96px] items-end justify-center self-center sm:min-h-full sm:w-[34%] sm:max-w-none sm:self-stretch">
+          <div className="absolute bottom-2 h-5 w-[72%] rounded-[999px] bg-[rgba(101,74,42,0.18)] blur-md sm:bottom-4 sm:h-7" />
           <img
             src={introCharacter.src}
             alt={introCharacter.alt}
-            className="relative z-10 w-full max-w-[130px] animate-[bounce_2.6s_ease-in-out_infinite] select-none object-contain sm:max-w-[240px] md:max-w-[280px]"
+            className="relative z-10 w-full max-w-[92px] animate-[bounce_2.6s_ease-in-out_infinite] select-none object-contain sm:max-w-[240px] md:max-w-[280px]"
             draggable={false}
           />
         </div>
 
-        <div className="relative z-10 flex w-full flex-1 min-w-0 items-center">
-          <div className="relative w-full min-w-0 rounded-[20px] border-4 border-[#f4b56a] bg-[#fffaf2] px-2.5 pb-3 pt-3 shadow-[0_14px_0_rgba(244,181,106,0.45)] sm:rounded-[34px] sm:px-7 sm:pb-6 sm:pt-7">
+        <div className="relative z-10 flex w-full flex-1 min-w-0 items-center sm:max-w-none">
+          <div className="relative w-full min-w-0 rounded-[18px] border-4 border-[#f4b56a] bg-[#fffaf2] px-3 pb-3 pt-3 shadow-[0_10px_0_rgba(244,181,106,0.38)] sm:rounded-[34px] sm:px-7 sm:pb-6 sm:pt-7 sm:shadow-[0_14px_0_rgba(244,181,106,0.45)]">
             <div className="absolute left-1/2 top-[-16px] h-8 w-8 -translate-x-1/2 rotate-[135deg] rounded-bl-[12px] border-b-4 border-l-4 border-[#f4b56a] bg-[#fffaf2] sm:-left-4 sm:bottom-[76px] sm:top-auto sm:h-12 sm:w-12 sm:translate-x-0 sm:rotate-[35deg] sm:rounded-bl-[14px]" />
 
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ffd8e7] px-2.5 py-1 text-[11px] font-extrabold text-[#5c3b2e] sm:gap-3 sm:px-4 sm:py-2 sm:text-base">
@@ -112,7 +112,7 @@ export function IntroDialog({ defaultName = '', onStart }: IntroDialogProps) {
               Teman Baru
             </div>
 
-            <div className="mt-2 min-h-[72px] text-[clamp(0.8rem,3.5vw,1.85rem)] font-extrabold leading-[1.55] tracking-[0.015em] sm:mt-6 sm:min-h-[152px]">
+            <div className="mt-2 min-h-[64px] text-[clamp(0.95rem,5vw,1.25rem)] font-extrabold leading-[1.45] tracking-[0.015em] sm:mt-6 sm:min-h-[152px] sm:text-[clamp(1rem,3.5vw,1.85rem)]">
               {typedText}
               {isTyping && <span className="ml-1 inline-block h-[1em] w-[0.12em] animate-pulse rounded-full bg-[#f07b3f]" aria-hidden="true" />}
             </div>
@@ -137,11 +137,11 @@ export function IntroDialog({ defaultName = '', onStart }: IntroDialogProps) {
                     autoComplete="off"
                     placeholder="Tulis namamu di sini"
                     aria-label="Masukkan nama"
-                    className="min-h-[44px] min-w-0 flex-[1_1_160px] rounded-[18px] border-3 border-[#ffd28a] bg-white px-3 py-2.5 text-sm text-[#5c3b2e] shadow-[inset_0_3px_0_rgba(255,210,138,0.35)] outline-none focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[rgba(121,201,120,0.35)] sm:px-4 sm:py-3 sm:text-base"
+                    className="min-h-[46px] min-w-0 flex-[1_1_100%] rounded-[18px] border-3 border-[#ffd28a] bg-white px-3 py-2.5 text-sm text-[#5c3b2e] shadow-[inset_0_3px_0_rgba(255,210,138,0.35)] outline-none focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-[rgba(121,201,120,0.35)] sm:flex-[1_1_160px] sm:px-4 sm:py-3 sm:text-base"
                   />
                   <button
                     type="submit"
-                    className="min-h-[44px] min-w-[44px] rounded-[18px] bg-[#79c978] px-4 py-2.5 text-sm font-black text-white shadow-[0_8px_0_rgba(78,169,88,0.35)] transition hover:-translate-y-0.5 hover:bg-[#69bc68] sm:px-6 sm:py-3 sm:text-base"
+                    className="min-h-[46px] min-w-[44px] flex-1 rounded-[18px] bg-[#79c978] px-4 py-2.5 text-sm font-black text-white shadow-[0_8px_0_rgba(78,169,88,0.35)] transition hover:-translate-y-0.5 hover:bg-[#69bc68] sm:flex-none sm:px-6 sm:py-3 sm:text-base"
                   >
                     Lanjut Yuk
                   </button>

@@ -2,14 +2,87 @@
 
 /* ── Responsive base ─────────────────────────────────────────────────────── */
 html, body, #root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
   max-width: 100%;
   overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: #b9ecff;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: max(0.25rem, env(safe-area-inset-top));
+  padding-right: max(0.25rem, env(safe-area-inset-right));
+  padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+  padding-left: max(0.25rem, env(safe-area-inset-left));
+}
+
+.safe-overlay {
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
 }
 
 /* ── Tap-target floor for all interactive elements on mobile ─────────────── */
 @media (max-width: 768px) {
   button, [role="button"] {
     min-height: 44px;
+  }
+
+  .app-shell {
+    padding: 0;
+  }
+
+  .game-frame,
+  .game-root {
+    height: 100dvh;
+    max-height: none;
+    border-width: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .mobile-scroll-panel {
+    justify-content: flex-start;
+  }
+
+  .android-spelling-playing {
+    display: none;
+  }
+
+  .safe-top-left {
+    top: max(0.5rem, env(safe-area-inset-top));
+    left: max(0.5rem, env(safe-area-inset-left));
+  }
+
+  .safe-top-right {
+    top: max(0.5rem, env(safe-area-inset-top));
+    right: max(0.5rem, env(safe-area-inset-right));
+  }
+
+  .safe-bottom-left {
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    left: max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .safe-bottom-right {
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 380px) {
+  .android-compact-text {
+    font-size: 10px;
   }
 }
 
