@@ -17,18 +17,20 @@ const AUDIO_PATHS = {
 } as const;
 const LEADERBOARD_STORAGE_KEY = 'live-puzzle-lb-all';
 const SMILE_CHALLENGES: SmileChallenge[] = [
-  { expression: 'happy', label: 'Senyum', instruction: 'Tunjukkan senyum paling cerahmu.' },
-  { expression: 'angry', label: 'Marah', instruction: 'Pasang wajah marah seperti sedang kesal.' },
-  { expression: 'surprised', label: 'Kaget', instruction: 'Buka mata dan mulut seperti sedang terkejut.' },
+  { expression: 'senyum', label: 'Senyum', imageSrc: '/senyum-mu/senyum.png', instruction: 'Tiru wajah senyum seperti gambar.' },
+  { expression: 'marah', label: 'Marah', imageSrc: '/senyum-mu/marah.png', instruction: 'Tiru wajah marah seperti gambar.' },
+  { expression: 'menangis', label: 'Menangis', imageSrc: '/senyum-mu/menangis.png', instruction: 'Tiru wajah menangis seperti gambar.' },
+  { expression: 'tertawa', label: 'Tertawa', imageSrc: '/senyum-mu/tertawa.png', instruction: 'Tiru wajah tertawa seperti gambar.' },
 ];
 
 // ─── TYPES ────────────────────────────────────────────────────────────────────
 type GameMode = 'CAMERA' | 'SPELLING' | 'SENYUMMU';
 type GameState = 'MODE_SELECT' | 'SCANNING' | 'CATEGORY_SELECT' | 'PLAYING' | 'SOLVED' | 'LEADERBOARD';
-type SmileExpression = 'happy' | 'angry' | 'surprised';
+type SmileExpression = 'senyum' | 'marah' | 'menangis' | 'tertawa';
 type SmileChallenge = {
   expression: SmileExpression;
   label: string;
+  imageSrc: string;
   instruction: string;
 };
 type WordData = {
@@ -90,7 +92,7 @@ const WORD_DATABASE: Record<string, CategoryInfo> = {
       { word: 'ALPUKAT', hint: 'Buah hijau dengan daging lembut untuk jus', emoji: '🥑', imageSrc: '/word-images/fruits/alpukat.svg', imageAlt: 'Gambar alpukat' },
       { word: 'DURIAN', hint: 'Raja buah berduri dengan aroma kuat khas Indonesia', emoji: '🌵', imageSrc: '/word-images/fruits/durian.svg', imageAlt: 'Gambar durian' },
       { word: 'STROBERI', hint: 'Buah merah kecil berbentuk hati dengan rasa segar', emoji: '🍓', imageSrc: '/word-images/fruits/stroberi.svg', imageAlt: 'Gambar stroberi' },
-  ],
+    ],
   },
   colors: {
     label: 'Warna', emoji: '🎨', iconSrc: '/category-icons/colors.svg', iconAlt: 'Ikon warna',
@@ -230,63 +232,45 @@ function getBlendshapeScore(faceResults: any, categoryName: string) {
   return categories.find((category: any) => category.categoryName === categoryName)?.score ?? 0;
 }
 
-function detectSmileExpression(faceResults: any): SmileExpression | null {
-  if (!faceResults?.faceLandmarks?.length) return null;
-
+function getSmileExpressionScores(faceResults: any) {
   const smile = (getBlendshapeScore(faceResults, 'mouthSmileLeft') + getBlendshapeScore(faceResults, 'mouthSmileRight')) / 2;
   const browDown = (getBlendshapeScore(faceResults, 'browDownLeft') + getBlendshapeScore(faceResults, 'browDownRight')) / 2;
+  const browInnerUp = getBlendshapeScore(faceResults, 'browInnerUp');
   const jawOpen = getBlendshapeScore(faceResults, 'jawOpen');
   const eyeWide = (getBlendshapeScore(faceResults, 'eyeWideLeft') + getBlendshapeScore(faceResults, 'eyeWideRight')) / 2;
   const mouthFrown = (getBlendshapeScore(faceResults, 'mouthFrownLeft') + getBlendshapeScore(faceResults, 'mouthFrownRight')) / 2;
 
-  if (jawOpen > 0.28 && eyeWide > 0.22) return 'surprised';
-  if (browDown > 0.28 && smile < 0.25 && mouthFrown < 0.35) return 'angry';
-  if (smile > 0.36) return 'happy';
+  return { smile, browDown, browInnerUp, jawOpen, eyeWide, mouthFrown };
+}
+
+function isSmileExpressionMatch(faceResults: any, expression: SmileExpression) {
+  if (!faceResults?.faceLandmarks?.length) return false;
+
+  const { smile, browDown, browInnerUp, jawOpen, mouthFrown } = getSmileExpressionScores(faceResults);
+  switch (expression) {
+    case 'senyum':
+      return smile > 0.48 && jawOpen < 0.28 && browDown < 0.22 && mouthFrown < 0.18;
+    case 'tertawa':
+      return smile > 0.5 && jawOpen > 0.26 && browDown < 0.26;
+    case 'marah':
+      return browDown > 0.36 && smile < 0.2 && jawOpen < 0.3;
+    case 'menangis':
+      return (mouthFrown > 0.24 || browInnerUp > 0.46) && smile < 0.2 && browDown < 0.34;
+    default:
+      return false;
+  }
+}
+
+function detectSmileExpression(faceResults: any): SmileExpression | null {
+  if (!faceResults?.faceLandmarks?.length) return null;
+
+  if (isSmileExpressionMatch(faceResults, 'tertawa')) return 'tertawa';
+  if (isSmileExpressionMatch(faceResults, 'marah')) return 'marah';
+  if (isSmileExpressionMatch(faceResults, 'menangis')) return 'menangis';
+  if (isSmileExpressionMatch(faceResults, 'senyum')) return 'senyum';
   return null;
 }
 
-function drawSmileChallenge(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  challenge: SmileChallenge,
-  detectedExpression: SmileExpression | null,
-) {
-  const panelW = Math.min(width * 0.86, 560);
-  const panelH = Math.min(height * 0.28, 170);
-  const panelX = (width - panelW) / 2;
-  const panelY = height * 0.08;
-  const matched = detectedExpression === challenge.expression;
-
-  ctx.save();
-  ctx.fillStyle = 'rgba(255,249,239,0.94)';
-  drawRoundRect(ctx, panelX, panelY, panelW, panelH, 24);
-  ctx.fill();
-  ctx.strokeStyle = matched ? '#79c978' : '#ffd8a8';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#f07b3f';
-  ctx.font = `bold ${Math.max(12, Math.floor(height * 0.022))}px "JetBrains Mono",monospace`;
-  ctx.fillText('TANTANGAN EKSPRESI', width / 2, panelY + 18);
-
-  ctx.fillStyle = matched ? '#4f9d58' : '#7b553f';
-  ctx.font = `bold ${Math.max(28, Math.floor(height * 0.06))}px "JetBrains Mono",monospace`;
-  ctx.fillText(challenge.label.toUpperCase(), width / 2, panelY + panelH * 0.36);
-
-  ctx.fillStyle = '#8a5b42';
-  ctx.font = `${Math.max(12, Math.floor(height * 0.021))}px "JetBrains Mono",monospace`;
-  ctx.fillText(matched ? 'Mantap. Ambil foto sekarang!' : challenge.instruction, width / 2, panelY + panelH * 0.72);
-
-  if (!detectedExpression) {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.font = `bold ${Math.max(12, Math.floor(height * 0.02))}px "JetBrains Mono",monospace`;
-    ctx.fillText('Hadapkan wajah ke kamera', width / 2, height * 0.52);
-  }
-  ctx.restore();
-}
 
 // ─── CANVAS DRAWING HELPERS ───────────────────────────────────────────────────
 function drawRoundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -479,6 +463,8 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
   const [smileChallenge, setSmileChallenge] = useState<SmileChallenge>(SMILE_CHALLENGES[0]);
   const [smileMatched, setSmileMatched] = useState(false);
   const [smileFeedback, setSmileFeedback] = useState<string | null>(null);
+  const [smilePhase, setSmilePhase] = useState<'playing' | 'loading' | 'result'>('playing');
+  const [smileCorrect, setSmileCorrect] = useState(false);
   const wrongAnswerRef = useRef(false);
 
   // DOM refs
@@ -516,6 +502,10 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
   const detectedSmileExpressionRef = useRef<SmileExpression | null>(null);
   const smileMatchedRef = useRef(false);
   const smileCaptureRef = useRef<string | null>(null);
+  const lastSmileCaptureTimeRef = useRef(0);
+  const lastSmileFrameCoordsRef = useRef<{ minX: number; maxX: number; minY: number; maxY: number } | null>(null);
+  const lastGoodFaceResultsRef = useRef<any>(null);
+  const smileFrozenFrameRef = useRef<HTMLCanvasElement | null>(null);
 
   // ─── Filtered leaderboard ───────────────────────────────────────────────────
   const filteredLeaderboard = useMemo(() => {
@@ -651,14 +641,14 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
 
   useEffect(() => {
     if (gameState === 'SOLVED') {
-      if (!solvedSoundPlayedRef.current) {
+      if (!solvedSoundPlayedRef.current && gameMode !== 'SENYUMMU') {
         solvedSoundPlayedRef.current = true;
         playSound(correctAudioRef.current);
       }
       return;
     }
     solvedSoundPlayedRef.current = false;
-  }, [gameState, playSound]);
+  }, [gameState, gameMode, playSound]);
 
   // ─── Game functions ─────────────────────────────────────────────────────────
   const ensureWordImageLoaded = useCallback((wordData: WordData) => {
@@ -705,9 +695,15 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
     setSmileChallenge(challenge);
     setSmileMatched(false);
     setSmileFeedback(null);
+    setSmilePhase('playing');
+    setSmileCorrect(false);
     detectedSmileExpressionRef.current = null;
     smileMatchedRef.current = false;
     smileCaptureRef.current = null;
+    lastSmileCaptureTimeRef.current = 0;
+    lastSmileFrameCoordsRef.current = null;
+    lastGoodFaceResultsRef.current = null;
+    smileFrozenFrameRef.current = null;
     setTimeElapsed(0);
     setGameMode('SENYUMMU');
     setGameState('PLAYING');
@@ -717,6 +713,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
     const video = videoRef.current;
     if (!video || video.readyState < 2) return;
 
+    // Capture screenshot
     const capture = document.createElement('canvas');
     capture.width = video.videoWidth;
     capture.height = video.videoHeight;
@@ -728,14 +725,40 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
       smileCaptureRef.current = capture.toDataURL('image/jpeg', 0.84);
     }
 
-    if (smileMatchedRef.current) {
-      setSmileFeedback(null);
-      setGameState('SOLVED');
-    } else {
-      setSmileFeedback('Ekspresinya belum pas. Coba lagi ya.');
-      playSound(wrongAudioRef.current);
-      window.setTimeout(() => setSmileFeedback(null), 1600);
+    // Freeze camera frame
+    const frozen = document.createElement('canvas');
+    frozen.width = video.videoWidth;
+    frozen.height = video.videoHeight;
+    const frozenCtx = frozen.getContext('2d');
+    if (frozenCtx) {
+      frozenCtx.translate(frozen.width, 0);
+      frozenCtx.scale(-1, 1);
+      frozenCtx.drawImage(video, 0, 0, frozen.width, frozen.height);
     }
+    smileFrozenFrameRef.current = frozen;
+
+    // Show loading phase
+    setSmilePhase('loading');
+
+    // Evaluate after delay using lastGoodFaceResults
+    const faceResultsForCapture = lastGoodFaceResultsRef.current;
+    window.setTimeout(() => {
+      const capturedExpression = detectSmileExpression(faceResultsForCapture);
+      detectedSmileExpressionRef.current = capturedExpression;
+      const isCorrectExpression = isSmileExpressionMatch(faceResultsForCapture, smileChallenge.expression);
+      smileMatchedRef.current = isCorrectExpression;
+      setSmileMatched(isCorrectExpression);
+      setSmileCorrect(isCorrectExpression);
+
+      if (isCorrectExpression) {
+        playSound(correctAudioRef.current);
+      } else {
+        playSound(wrongAudioRef.current);
+      }
+
+      setSmilePhase('result');
+      setGameState('SOLVED');
+    }, 800);
   };
 
   const nextSpellingWord = () => {
@@ -779,9 +802,15 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
     wordsUsedRef.current = [];
     setSmileFeedback(null);
     setSmileMatched(false);
+    setSmilePhase('playing');
+    setSmileCorrect(false);
     detectedSmileExpressionRef.current = null;
     smileMatchedRef.current = false;
     smileCaptureRef.current = null;
+    lastSmileCaptureTimeRef.current = 0;
+    lastSmileFrameCoordsRef.current = null;
+    lastGoodFaceResultsRef.current = null;
+    smileFrozenFrameRef.current = null;
     scoreSubmissionTokenRef.current += 1;
     solvedSubmissionRef.current = false;
     solvedSoundPlayedRef.current = false;
@@ -914,33 +943,101 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
     }
 
     if (gameMode === 'SENYUMMU' && (gameState === 'PLAYING' || gameState === 'SOLVED')) {
-      drawCamera(1);
-      ctx.fillStyle = 'rgba(255,185,120,0.16)';
-      ctx.fillRect(0, 0, W, H);
+      // When loading or result phase, draw frozen frame instead of live camera
+      if (smileFrozenFrameRef.current && (smilePhase === 'loading' || smilePhase === 'result')) {
+        ctx.drawImage(smileFrozenFrameRef.current, 0, 0, W, H);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        drawCamera(1);
+      }
 
-      const detectedExpression = detectSmileExpression(faceResults);
-      const matched = detectedExpression === smileChallenge.expression;
-      detectedSmileExpressionRef.current = detectedExpression;
-      smileMatchedRef.current = matched;
-      if (smileMatched !== matched) setSmileMatched(matched);
+      // Update lastGoodFaceResultsRef when face is detected
+      if (faceResults?.faceLandmarks?.length > 0) {
+        lastGoodFaceResultsRef.current = faceResults;
+      }
 
-      if (faceResults?.faceLandmarks?.[0]) {
-        const face = faceResults.faceLandmarks[0];
-        const xs = face.map((point: any) => (1 - point.x) * W);
-        const ys = face.map((point: any) => point.y * H);
-        const minX = Math.min(...xs);
-        const maxX = Math.max(...xs);
-        const minY = Math.min(...ys);
-        const maxY = Math.max(...ys);
+      let validSmileFrame = false;
+      if (results?.landmarks?.length === 2 && gameState === 'PLAYING' && smilePhase === 'playing') {
+        const [handA, handB] = results.landmarks;
+        const dA = Math.hypot(handA[8].x - handA[4].x, handA[8].y - handA[4].y);
+        const dB = Math.hypot(handB[8].x - handB[4].x, handB[8].y - handB[4].y);
+
+        if (dA > FRAME_THRESHOLD && dB > FRAME_THRESHOLD) {
+          const allX = [handA[8].x, handA[4].x, handB[8].x, handB[4].x];
+          const allY = [handA[8].y, handA[4].y, handB[8].y, handB[4].y];
+          lastSmileFrameCoordsRef.current = { minX: Math.min(...allX), maxX: Math.max(...allX), minY: Math.min(...allY), maxY: Math.max(...allY) };
+          validSmileFrame = true;
+        }
+
+        const now = Date.now();
+        if (dA < PINCH_THRESHOLD && dB < PINCH_THRESHOLD && lastSmileFrameCoordsRef.current && now - lastSmileCaptureTimeRef.current > 1000) {
+          lastSmileCaptureTimeRef.current = now;
+          captureSmileChallenge();
+        }
+      }
+
+      // Draw persistent frame
+      const smileFrameCoords = lastSmileFrameCoordsRef.current;
+      if (smileFrameCoords && smilePhase === 'playing') {
+        const sx = (1 - smileFrameCoords.maxX) * W;
+        const ex = (1 - smileFrameCoords.minX) * W;
+        const sy = smileFrameCoords.minY * H;
+        const ey = smileFrameCoords.maxY * H;
         ctx.save();
-        ctx.strokeStyle = matched ? '#79c978' : '#ffd8a8';
+        ctx.strokeStyle = '#2FA4D7';
         ctx.lineWidth = 4;
-        drawRoundRect(ctx, minX - 18, minY - 22, maxX - minX + 36, maxY - minY + 44, 28);
-        ctx.stroke();
+        ctx.strokeRect(sx, sy, ex - sx, ey - sy);
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 14px monospace';
+        ctx.fillText('CUBIT UNTUK SCREENSHOT', sx, sy - 8);
         ctx.restore();
       }
 
-      drawSmileChallenge(ctx, W, H, smileChallenge, detectedExpression);
+      // Draw hand skeleton (only during playing phase)
+      if (results?.landmarks?.length && smilePhase === 'playing') {
+        const du = new DrawingUtils(ctx);
+        for (const lm of results.landmarks) {
+          ctx.save();
+          ctx.translate(W, 0);
+          ctx.scale(-1, 1);
+          du.drawConnectors(lm, HandLandmarker.HAND_CONNECTIONS, { color: '#fff', lineWidth: 3 });
+          du.drawLandmarks(lm, { color: '#fff', radius: 3, lineWidth: 1 });
+          ctx.restore();
+        }
+      }
+
+      // Gesture status indicator (only during playing phase)
+      if (smilePhase === 'playing') {
+        const handsDetected = results?.landmarks?.length ?? 0;
+        const isTwoHandPinch = handsDetected === 2
+          && results.landmarks.every((hand: any) => Math.hypot(hand[8].x - hand[4].x, hand[8].y - hand[4].y) < PINCH_THRESHOLD);
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        drawRoundRect(ctx, W / 2 - 145, H - 92, 290, 42, 21);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${Math.max(11, Math.floor(H * 0.018))}px "JetBrains Mono",monospace`;
+        ctx.fillText('Buat bingkai, lalu cubit 2 tangan', W / 2, H - 71);
+        ctx.restore();
+
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const statusText = isTwoHandPinch ? 'CUBIT TERBACA' : validSmileFrame ? 'BINGKAI SIAP' : `${Math.min(handsDetected, 2)}/2 TANGAN`;
+        const statusColor = isTwoHandPinch ? '#79c978' : validSmileFrame ? '#8ed7ff' : handsDetected >= 2 ? '#ffd8a8' : '#fff';
+        ctx.fillStyle = 'rgba(0,0,0,0.52)';
+        drawRoundRect(ctx, W / 2 - 70, H - 140, 140, 30, 15);
+        ctx.fill();
+        ctx.fillStyle = statusColor;
+        ctx.font = `bold ${Math.max(10, Math.floor(H * 0.015))}px "JetBrains Mono",monospace`;
+        ctx.fillText(statusText, W / 2, H - 125);
+        ctx.restore();
+      }
+
       requestRef.current = requestAnimationFrame(renderLoop);
       return;
     }
@@ -1293,7 +1390,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
     }
 
     requestRef.current = requestAnimationFrame(renderLoop);
-  }, [cameraReady, modelLoaded, gameState, gameMode, currentLevel, gridCols, gridRows, smileChallenge, smileMatched, onError, playSound]);
+  }, [cameraReady, modelLoaded, gameState, gameMode, currentLevel, gridCols, gridRows, smileChallenge, smileMatched, smilePhase, onError, playSound]);
 
   useEffect(() => {
     requestRef.current = requestAnimationFrame(renderLoop);
@@ -1363,7 +1460,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
               </div>
               <div>
                 <h2 className="mb-1.5 text-xl font-black text-[#d9682d] sm:text-2xl">Senyummu</h2>
-                <p className="text-xs font-bold leading-relaxed text-[#7b654f] sm:text-sm">Ikuti instruksi ekspresi wajah, ambil foto, lalu biarkan kamera mengecek gayamu.</p>
+                <p className="text-xs font-bold leading-relaxed text-[#7b654f] sm:text-sm">Tiru gambar ekspresi wajah, lalu screenshot dengan gesture tangan untuk dicek kamera.</p>
               </div>
             </button>
           </div>
@@ -1451,37 +1548,43 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
         </div>
       )}
 
-      {/* ── Instructions overlay (top-right) ────────────────────────────────── */}
-      {gameState === 'PLAYING' && gameMode === 'SENYUMMU' && (
+      {/* ── SENYUMMU: Playing phase overlays ─────────────────────────────────── */}
+      {gameState === 'PLAYING' && gameMode === 'SENYUMMU' && smilePhase === 'playing' && (
         <>
           <div className="absolute top-2 left-1/2 z-20 flex w-[min(92vw,320px)] -translate-x-1/2 items-center justify-center gap-2 rounded-full border-4 border-[#ffcf9f] bg-[#fffaf4]/95 px-2.5 py-1.5 text-[#7b553f] shadow-[0_12px_0_rgba(255,207,159,0.55)] backdrop-blur sm:top-5 sm:w-auto sm:gap-3 sm:px-5 sm:py-2.5">
             <Timer className="h-4 w-4 text-[#f07b3f]" />
             <span className="font-mono text-sm font-black tracking-wider sm:text-lg">{formatTime(timeElapsed)}</span>
           </div>
-          <div className="absolute bottom-6 left-1/2 z-30 flex w-[min(90vw,360px)] -translate-x-1/2 flex-col items-center gap-2 pointer-events-auto">
-            {smileFeedback && (
-              <div className="rounded-full border-4 border-[#ffb4b4] bg-[#fff5f5]/95 px-4 py-2 text-xs font-black text-[#d65f5f] shadow-[0_10px_0_rgba(255,180,180,0.35)]">
-                {smileFeedback}
-              </div>
-            )}
-            <button
-              onClick={captureSmileChallenge}
-              className={`min-h-[50px] w-full rounded-full px-6 py-3 text-sm font-black text-white shadow-[0_12px_0_rgba(134,90,49,0.22)] transition-transform hover:scale-[1.02] cursor-pointer ${
-                smileMatched ? 'bg-[#79c978] hover:bg-[#68ba67]' : 'bg-[#ff9f68] hover:bg-[#ff8e50]'
-              }`}
-            >
-              Ambil Foto
-            </button>
+          <div className="absolute left-3 top-20 z-20 w-[min(34vw,180px)] rounded-[1.25rem] border-4 border-[#ffcf9f] bg-[#fffaf4]/95 p-2 shadow-[0_12px_0_rgba(255,207,159,0.45)] backdrop-blur sm:left-6 sm:top-24 sm:w-[190px] sm:p-3">
+            <div className="mb-1 text-center text-[9px] font-black uppercase tracking-wider text-[#d9682d] sm:text-[10px]">Tiru gambar</div>
+            <img
+              src={smileChallenge.imageSrc}
+              alt={`Contoh ekspresi ${smileChallenge.label}`}
+              className="aspect-square w-full rounded-[0.9rem] object-cover"
+              draggable={false}
+            />
           </div>
         </>
       )}
 
+      {/* ── SENYUMMU: Loading overlay ─────────────────────────────────────────── */}
+      {gameMode === 'SENYUMMU' && smilePhase === 'loading' && (
+        <div className="absolute inset-0 z-40 flex flex-col items-center justify-center pointer-events-none">
+          <div className="flex flex-col items-center gap-4 rounded-[2rem] border-4 border-[#ffcf9f] bg-[#fffaf4]/95 px-8 py-6 shadow-[0_16px_0_rgba(255,207,159,0.45)] backdrop-blur-md">
+            <Loader2 className="h-10 w-10 animate-spin text-[#f07b3f]" />
+            <p className="text-base font-black text-[#7b553f]">Mencocokkan ekspresi...</p>
+            <div className="h-2 w-48 overflow-hidden rounded-full bg-[#ffe8c8]">
+              <div className="h-full rounded-full bg-gradient-to-r from-[#f07b3f] to-[#ff9f68] animate-[progress_0.8s_ease-in-out_forwards]" style={{ animation: 'progress 0.8s ease-in-out forwards' }} />
+            </div>
+          </div>
+        </div>
+      )}
+
       <div
-        className={`pointer-events-none absolute z-20 android-instructions ${
-          gameState === 'PLAYING' && gameMode === 'SPELLING'
+        className={`pointer-events-none absolute z-20 android-instructions ${gameState === 'PLAYING' && gameMode === 'SPELLING'
             ? 'android-spelling-playing right-2 top-1/2 w-[130px] -translate-y-1/2 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:w-auto sm:translate-y-0'
             : 'bottom-14 left-1/2 w-[min(88vw,240px)] -translate-x-1/2 sm:bottom-auto sm:left-auto sm:right-4 sm:top-4 sm:w-auto sm:translate-x-0'
-        }`}
+          }`}
       >
         <div className="max-w-[200px] rounded-[1rem] border-4 border-[#ffd8a8] bg-[#fff9ef]/92 p-2.5 text-left text-[9px] text-[#7b553f] shadow-[0_14px_0_rgba(255,216,168,0.5)] backdrop-blur sm:max-w-[220px] sm:rounded-[1.25rem] sm:p-4 sm:text-[11px]">
           {gameState === 'SCANNING' && gameMode === 'CAMERA' && (<>
@@ -1506,9 +1609,9 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
           </>)}
           {gameState === 'PLAYING' && gameMode === 'SENYUMMU' && (<>
             <p className="mb-1 font-black text-[#f07b3f]">Senyummu</p>
-            <p>1. Lihat tantangan ekspresi</p>
+            <p>1. Lihat gambar contoh</p>
             <p>2. Tunjukkan wajah yang diminta</p>
-            <p>3. Tekan Ambil Foto</p>
+            <p>3. Cubit 2 tangan untuk screenshot</p>
           </>)}
           {gameState === 'SOLVED' && gameMode === 'CAMERA' && <p className="font-black text-[#2FA4D7]">Puzzle selesai!</p>}
           {gameState === 'SOLVED' && gameMode === 'SPELLING' && <p className="font-black text-[#79c978]">Kata berhasil!</p>}
@@ -1528,7 +1631,7 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
             <span className="text-lg font-mono font-black text-[#2c7ea5] sm:text-xl md:text-2xl">{formatTime(timeElapsed)}</span>
           </div>
           <div className="flex flex-col items-center gap-3 w-full max-w-xs">
-          <div className="flex items-center gap-2 rounded-full border-4 border-[#d7befd] bg-white/85 px-3 py-2 text-center text-xs font-black text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.35)] sm:px-4 sm:text-sm">
+            <div className="flex items-center gap-2 rounded-full border-4 border-[#d7befd] bg-white/85 px-3 py-2 text-center text-xs font-black text-[#8754cf] shadow-[0_10px_0_rgba(215,190,253,0.35)] sm:px-4 sm:text-sm">
               <Loader2 size={16} className={`text-[#9a65e5] ${isSubmitting ? 'animate-spin' : ''}`} />
               <span>{isSubmitting ? 'Menyimpan ke papan bintang...' : 'Skor tersimpan, membuka papan bintang...'}</span>
             </div>
@@ -1578,36 +1681,77 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
         </div>
       )}
 
-      {/* ── LEADERBOARD ──────────────────────────────────────────────────────── */}
-      {gameState === 'SOLVED' && gameMode === 'SENYUMMU' && (
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto bg-[linear-gradient(180deg,rgba(255,250,244,0.94),rgba(255,235,214,0.96))] px-3 py-5 text-[#7b553f] backdrop-blur-md animate-in fade-in duration-500 sm:px-6">
-          <div className="mb-2 flex h-20 w-20 items-center justify-center rounded-full border-4 border-[#ffcf9f] bg-white/85 shadow-[0_12px_0_rgba(255,207,159,0.38)] sm:h-24 sm:w-24">
-            <Smile className="h-10 w-10 text-[#f07b3f] sm:h-12 sm:w-12" />
+      {/* ── SENYUMMU: Result page ────────────────────────────────────────────── */}
+      {gameState === 'SOLVED' && gameMode === 'SENYUMMU' && smilePhase === 'result' && (
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center overflow-y-auto bg-[linear-gradient(180deg,rgba(255,250,244,0.96),rgba(255,235,214,0.98))] px-3 py-5 text-[#7b553f] backdrop-blur-md animate-in fade-in duration-500 sm:px-6">
+          {/* Status badge */}
+          <div className={`mb-3 flex items-center gap-2 rounded-full border-4 px-5 py-2 text-sm font-black uppercase tracking-wider shadow-[0_10px_0] sm:text-base ${smileCorrect
+            ? 'border-[#a8e6a3] bg-[#eefff0]/95 text-[#4f9d58] shadow-[#a8e6a3]/40'
+            : 'border-[#ffb4b4] bg-[#fff5f5]/95 text-[#d65f5f] shadow-[#ffb4b4]/40'
+          }`}>
+            {smileCorrect ? <Trophy className="h-5 w-5" /> : <RotateCcw className="h-5 w-5" />}
+            {smileCorrect ? 'Benar!' : 'Salah'}
           </div>
-          <div className="mb-1 text-sm font-black uppercase tracking-wide text-[#79c978] sm:text-base md:text-lg">Ekspresi Cocok!</div>
-          <h2 className="mb-2 text-center text-2xl font-black text-[#d9682d] sm:text-3xl">{smileChallenge.label}</h2>
-          <p className="mb-3 text-center text-xs font-bold text-[#8a5b42] sm:text-sm">Hebat, {playerName || 'Pemain'}! Kameranya berhasil mengenali ekspresimu.</p>
-          {smileCaptureRef.current && (
-            <img
-              src={smileCaptureRef.current}
-              alt={`Foto ekspresi ${smileChallenge.label}`}
-              className="mb-4 h-32 w-44 rounded-[1.25rem] border-4 border-[#ffd8a8] object-cover shadow-[0_10px_0_rgba(255,216,168,0.35)] sm:h-40 sm:w-56"
-              draggable={false}
-            />
-          )}
+
+          <h2 className="mb-1 text-center text-xl font-black text-[#d9682d] sm:text-2xl">
+            {smileChallenge.label}
+          </h2>
+          <p className="mb-4 text-center text-xs font-bold text-[#8a5b42] sm:text-sm">
+            {smileCorrect
+              ? `Hebat, ${playerName || 'Pemain'}! Ekspresimu cocok dengan gambar.`
+              : `Belum cocok, ${playerName || 'Pemain'}. Yuk coba lagi!`
+            }
+          </p>
+
+          {/* Side-by-side comparison */}
+          <div className="mb-4 flex items-center gap-3 sm:gap-5">
+            {/* Target expression */}
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="text-[9px] font-black uppercase tracking-wider text-[#a57a60] sm:text-[10px]">Instruksi</div>
+              <div className="h-28 w-28 overflow-hidden rounded-[1.25rem] border-4 border-[#ffcf9f] bg-white/85 shadow-[0_10px_0_rgba(255,207,159,0.35)] sm:h-36 sm:w-36 sm:rounded-[1.5rem]">
+                <img
+                  src={smileChallenge.imageSrc}
+                  alt={`Contoh ekspresi ${smileChallenge.label}`}
+                  className="h-full w-full object-cover"
+                  draggable={false}
+                />
+              </div>
+            </div>
+            {/* User screenshot */}
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="text-[9px] font-black uppercase tracking-wider text-[#a57a60] sm:text-[10px]">Fotomu</div>
+              <div className={`h-28 w-28 overflow-hidden rounded-[1.25rem] border-4 bg-white/85 shadow-[0_10px_0] sm:h-36 sm:w-36 sm:rounded-[1.5rem] ${smileCorrect
+                ? 'border-[#a8e6a3] shadow-[#a8e6a3]/35'
+                : 'border-[#ffb4b4] shadow-[#ffb4b4]/35'
+              }`}>
+                {smileCaptureRef.current ? (
+                  <img
+                    src={smileCaptureRef.current}
+                    alt={`Foto ekspresi ${smileChallenge.label}`}
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center">
+                    <User className="h-10 w-10 text-[#ccc]" />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="flex items-center gap-2 text-[#f07b3f] mb-4">
             <Timer className="w-4 h-4" />
             <span className="font-mono text-base font-black sm:text-lg md:text-xl">{formatTime(timeElapsed)}</span>
           </div>
+
           <div className="flex flex-col gap-3 w-full max-w-xs px-4">
-            <button onClick={startSmileChallenge} className="bg-[#79c978] hover:bg-[#68ba67] text-white font-black py-3 rounded-[1.25rem] transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-[0_10px_0_rgba(78,169,88,0.35)]">
-              Tantangan Berikutnya
+            <button onClick={startSmileChallenge} className="flex items-center justify-center gap-2 bg-[#79c978] hover:bg-[#68ba67] text-white font-black py-3 rounded-[1.25rem] transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-[0_10px_0_rgba(78,169,88,0.35)]">
+              <ArrowRight className="h-4 w-4" />
+              {smileCorrect ? 'Tantangan Berikutnya' : 'Coba Lagi'}
             </button>
-            <div className="flex items-center justify-center gap-2 rounded-full border-4 border-[#ffcf9f] bg-white/85 px-4 py-2 text-sm font-black text-[#d9682d] shadow-[0_10px_0_rgba(255,207,159,0.35)]">
-              <Loader2 size={18} className={`text-[#f07b3f] ${isSubmitting ? 'animate-spin' : ''}`} />
-              <span>{isSubmitting ? 'Menyimpan ke papan bintang...' : 'Skor tersimpan.'}</span>
-            </div>
-            <button onClick={resetGame} className="bg-[#ff9f68] hover:bg-[#ff8e50] text-white font-black py-3 rounded-[1.25rem] transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-[0_10px_0_rgba(240,123,63,0.35)]">
+            <button onClick={resetGame} className="flex items-center justify-center gap-2 bg-[#ff9f68] hover:bg-[#ff8e50] text-white font-black py-3 rounded-[1.25rem] transition-all hover:scale-[1.02] pointer-events-auto cursor-pointer shadow-[0_10px_0_rgba(240,123,63,0.35)]">
+              <ChevronLeft className="h-4 w-4" />
               Kembali ke Menu
             </button>
           </div>
@@ -1738,8 +1882,8 @@ const GestureCamera: FC<GestureCameraProps> = ({ onError, onRestartGame }) => {
         </button>
       )}
 
-      {/* ── SPELLING: Wrong answer notification ──────────────────────────────── */}
-      {gameState === 'PLAYING' && gameMode === 'SENYUMMU' && (
+      {/* ── SENYUMMU: Back button ──────────────────────────────────────────── */}
+      {gameState === 'PLAYING' && gameMode === 'SENYUMMU' && smilePhase === 'playing' && (
         <button
           onClick={resetGame}
           className="safe-top-left absolute top-4 left-4 z-30 flex items-center gap-1.5 rounded-full border-4 border-[#ffd8a8] bg-[#fff9ef]/95 px-3 py-2 text-[11px] font-black text-[#8a5b42] shadow-[0_10px_0_rgba(255,216,168,0.5)] transition-colors hover:bg-white pointer-events-auto cursor-pointer backdrop-blur sm:px-4 sm:text-xs"

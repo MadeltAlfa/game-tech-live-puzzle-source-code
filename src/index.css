@@ -91,3 +91,9 @@ img {
   max-width: 100%;
   height: auto;
 }
+
+/* ── Senyummu loading progress bar ──────────────────────────────────────── */
+@keyframes progress {
+  from { width: 0; }
+  to { width: 100%; }
+}
