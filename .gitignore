@@ -36,3 +36,8 @@ coverage/
 
 # Local Project Data (Optional but recommended to ignore if generated locally)
 .local-data/
+
+# User specific ignores
+docs/
+laporan/
+video-script.md
