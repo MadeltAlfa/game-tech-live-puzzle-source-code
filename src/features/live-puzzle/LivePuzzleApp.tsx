@@ -76,7 +76,7 @@ export default function LivePuzzleApp() {
 
   return (
     <div
-      className="app-shell relative flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden bg-[linear-gradient(180deg,#b9ecff_0%,#fef6cc_100%)] px-1 py-1 sm:px-2 sm:py-2 md:px-4 md:py-4"
+      className="app-shell relative flex min-h-dvh w-full flex-col items-center justify-center overflow-x-hidden bg-[linear-gradient(180deg,#b9ecff_0%,#fef6cc_100%)] p-0 sm:px-2 sm:py-2 md:px-4 md:py-4"
       style={{ fontFamily: '"Baloo 2", "Nunito", "Trebuchet MS", sans-serif' }}
     >
       <style>{`
@@ -91,7 +91,7 @@ export default function LivePuzzleApp() {
       `}</style>
       <div className="pointer-events-none absolute left-10 top-10 h-24 w-24 rounded-full bg-white/45 blur-2xl" />
       <div className="pointer-events-none absolute bottom-10 right-14 h-28 w-28 rounded-full bg-[#ffd59c]/70 blur-2xl" />
-      <div className="game-frame relative h-[calc(100dvh-0.5rem)] w-full max-w-[1600px] min-w-0 overflow-hidden rounded-[1rem] border-4 border-[#f4b56a] bg-[#fff8ea] shadow-[0_24px_60px_rgba(134,90,49,0.22)] sm:h-[calc(100dvh-1rem)] sm:rounded-[1.5rem] md:h-[92vh] md:max-h-[900px] md:w-[96vw] md:rounded-[2rem] lg:h-[88vh] lg:max-h-[1000px]">
+      <div className="game-frame relative h-[100dvh] w-full max-w-[1600px] min-w-0 overflow-hidden border-0 sm:border-4 border-[#f4b56a] bg-[#fff8ea] sm:shadow-[0_24px_60px_rgba(134,90,49,0.22)] sm:h-[calc(100dvh-1rem)] sm:rounded-[1.5rem] md:h-[92vh] md:max-h-[900px] md:w-[96vw] md:rounded-[2rem] lg:h-[88vh] lg:max-h-[1000px]">
         {!hasStarted && <IntroDialog defaultName={savedName} onStart={handleStart} />}
         {hasStarted && <LivePuzzleGame onError={setError} onRestartGame={handleRestartGame} />}
       </div>
